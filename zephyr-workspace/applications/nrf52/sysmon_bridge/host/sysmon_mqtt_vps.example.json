@@ -1,0 +1,9 @@
+﻿{
+  "host": "YOUR_BROKER_HOST",
+  "port": 8883,
+  "ca": "hub_ca.pem",
+  "user": "sysmon-vps",
+  "password": "CHANGE_ME",
+  "role": "vps",
+  "host_id": "vps-host"
+}

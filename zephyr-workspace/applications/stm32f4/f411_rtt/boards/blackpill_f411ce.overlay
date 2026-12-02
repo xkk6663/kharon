@@ -1,0 +1,93 @@
+/*
+ * 板级差异层（blackpill_f411ce）：本工程不用串口当控制台，改为 RTT 虚拟串口。
+ *
+ * rtt0 这个 label 是 drivers/serial/Kconfig.rtt 里 UART_RTT_0 的判据
+ * （dt_nodelabel_enabled_with_compat(rtt0, ...)），少一个字都不会编进驱动。
+ */
+
+/* RTT 通道 0 当串口用。通道 0 的缓冲是编译期配置（见 prj.conf 的
+ * SEGGER_RTT_BUFFER_SIZE_UP/DOWN），所以这里不写 tx-buffer-size/rx-buffer-size
+ * —— 那两个属性只对通道 1..3 生效。 */
+/ {
+	rtt0: rtt-uart-0 {
+		compatible = "segger,rtt-uart";
+		status = "okay";
+	};
+
+	chosen {
+		zephyr,console = &rtt0;
+		zephyr,shell-uart = &rtt0;
+		/* 板级 dts 里定义了 slot0_partition，但没给这个 chosen。
+		 * 有 MCUboot 时应用必须显式落到 slot0，否则链接地址会和 bootloader
+		 * 约定的偏移对不上（表现为"校验过、跳过去、立刻挂"）。 */
+		zephyr,code-partition = &slot0_partition;
+	};
+};
+
+/* ---- 分区：单槽 overwrite（boot 48K / slot0 464K）----
+ *
+ * 这是本板唯一能成立的布局。F411 512 KB 的扇区不均匀：
+ *   sector 0..3 : 0x00000 起，各 16 KB
+ *   sector 4    : 0x10000 起，64 KB
+ *   sector 5..7 : 0x20000 起，各 128 KB
+ *
+ * boot 48 KB = sector 0..2（MCUboot 带 serial recovery + ECDSA 约 46 KB，余量够）；
+ * slot0 0xC000..0x7BFFF = 464 KB = sector3(16K) + sector4(64K) + sector5..7(384K)，
+ * 正好到 512 KB 末尾，一个字节不浪费。
+ *
+ * 为什么不做双槽：MCUboot swap 要求"镜像区"和"trailer 区"落在不同扇区，即每槽
+ * ≥2 个扇区。0x20000 起每扇区 128 KB，两个 256 KB 槽 + 48 KB boot = 560 KB > 512 KB。
+ * 强行每槽 128 KB（=1 个扇区）时，收尾的 erase_range(trailer) 会把整槽擦掉 ——
+ * 实测写完 64 B 读回 00000000，发完最后一片读回 ffffffff。详见第 19 章 §8。
+ *
+ * ★ 这份分区表在 sysbuild/mcuboot.overlay 里有一份完全相同的副本 ——
+ *   两个镜像必须看到同一套分区，否则 bootloader 写进去的地址和 app 认定的
+ *   slot0 起点会错位。改一处必须改两处。
+ */
+&flash0 {
+	/delete-node/ partitions;
+
+	partitions {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		boot_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x00000000 DT_SIZE_K(48)>;
+			label = "mcuboot";
+			read-only;
+		};
+
+		slot0_partition: partition@c000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x0000c000 DT_SIZE_K(464)>;
+			label = "image-0";
+		};
+	};
+};
+
+/* ---- 本工程不用的板载外设（与 f411_breath 同一份清单） ---- */
+&i2c1 {
+	status = "disabled";
+};
+
+&spi1 {
+	status = "disabled";
+};
+
+&rtc {
+	status = "disabled";
+};
+
+&usbotg_fs {
+	status = "disabled";
+};
+
+&adc1 {
+	status = "disabled";
+};
+
+&timers4 {
+	status = "disabled";
+};

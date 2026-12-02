@@ -1,0 +1,17 @@
+{
+  "pages": [
+    "pages/index/index"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f6fa"
+  },
+  "permission": {
+    "scope.bluetooth": {
+      "desc": "用于连接 nice!nano 资源监视器"
+    }
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

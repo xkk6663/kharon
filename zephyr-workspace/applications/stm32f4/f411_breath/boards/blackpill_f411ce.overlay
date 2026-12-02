@@ -1,0 +1,32 @@
+/*
+ * 板级差异层（blackpill_f411ce）：
+ * 这块板的板级 dts 已经和手上硬件对上了（LED=PC13、KEY=PA0、控制台=USART1 PA9/PA10，
+ * 115200 8N1 也在板级写好），所以这里只做 APP 自己的事：
+ *   把本工程用不到的板载外设关掉 —— 设备初始化少几个，也把"这块板默认开了什么"记录在案。
+ * 控制台/串口速率属于板级事实，不再在 APP 里重复声明。
+ */
+
+/* ---- 本工程不用的板载外设（关掉不等于板子坏了，只是这轮不初始化） ---- */
+&i2c1 {
+	status = "disabled";
+};
+
+&spi1 {
+	status = "disabled";
+};
+
+&rtc {
+	status = "disabled";
+};
+
+&usbotg_fs {
+	status = "disabled";
+};
+
+&adc1 {
+	status = "disabled";
+};
+
+&timers4 {
+	status = "disabled";
+};

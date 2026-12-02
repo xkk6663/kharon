@@ -1,0 +1,5 @@
+UF2 Bootloader fa0fd98-dirty
+Model: Daxiong NICE NANO
+Board-ID: Daxiong nRF52840
+Date: Jul 30 2026
+SoftDevice: S140 6.1.1

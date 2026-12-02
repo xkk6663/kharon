@@ -1,0 +1,5 @@
+name: template
+kind: sample
+board_scope: portable
+requires: []
+optional: []

@@ -1,0 +1,21 @@
+# zephyr 工作区统一行尾/二进制规则（Windows 上尤其重要：Zephyr 的 dts/cmake 不接受 CRLF）
+* text=auto
+
+*.dts     text eol=lf
+*.dtsi    text eol=lf
+*.overlay text eol=lf
+*.yaml    text eol=lf
+*.yml     text eol=lf
+*.cmake   text eol=lf
+*.conf    text eol=lf
+*.patch   text eol=lf
+*.py      text eol=lf
+*.sh      text eol=lf
+CMakeLists.txt text eol=lf
+
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.bin     binary
+*.elf     binary
+*.hex     binary

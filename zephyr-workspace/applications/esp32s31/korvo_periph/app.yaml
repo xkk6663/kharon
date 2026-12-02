@@ -1,0 +1,4 @@
+name: korvo_periph
+kind: lab
+board_scope: single
+board: korvo1

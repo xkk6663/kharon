@@ -1,0 +1,32 @@
+# ── kharon workspace .gitignore（模型 C，2026-11-20）────────────────────────
+# 原则：west 产物（可重建，约 1.1G）与本机状态一律不入库；
+#       只放"我们的知识"：applications/、kharon-boards/、elab-app-common/、
+#       kharon-manifest/（west.yml + products）。
+
+# ① west 产物：由 `kharon bootstrap` / `west update` 重建
+/.west/
+/zephyr/
+/modules/
+/bootloader/
+/tools/
+
+# ② 构建 / 运行产物
+/build/
+**/build*/
+.work/
+external/
+
+# ③ 通道状态（本机事实：channel + zephyr commit）
+/.kharon/
+
+# ④ IDE 私有状态（含本机绝对路径；产品登记已在 kharon-manifest/products）
+/.vscode/zephyr-ide.json
+/.vscode/settings.json
+/.vscode/compile_commands.json
+
+# ⑤ 本机依赖 / 缓存
+/.venv/
+/.deps/
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -1,0 +1,8 @@
+name: f411_dac_adc
+kind: product
+board_scope: blackpill_f411ce
+requires:
+  - pwm
+  - adc
+optional:
+  - gpio

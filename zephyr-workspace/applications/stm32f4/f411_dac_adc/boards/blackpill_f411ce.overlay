@@ -1,0 +1,16 @@
+/*
+ * f411_dac_adc 的板级断言：
+ *   - PWM 仍用板级 pwm4（TIM4_CH1=PB6）
+ *   - ADC 仍用板级 adc1（ADC1_IN1=PA1）
+ *
+ * 引脚映射属于 Board 事实，不在 APP 里重写。这里只显式打开两个外设，
+ * 让“这块板到底提供了什么”在构建产物里可核对。
+ */
+
+&pwm4 {
+	status = "okay";
+};
+
+&adc1 {
+	status = "okay";
+};

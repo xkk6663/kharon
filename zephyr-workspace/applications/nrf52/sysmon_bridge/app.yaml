@@ -1,0 +1,14 @@
+name: sysmon_bridge
+kind: app
+board_scope: board
+targets:
+  - promicro_nrf52840/nrf52840/uf2
+requires:
+  - bt
+  - usbd
+optional:
+  - console
+notes: >
+  nice!nano（nRF52840）用的「PC 系统资源 → BLE」桥。串口收 96 B 帧，
+  BLE 按 MTU 分片 Notify；SNAP 可读最新帧，CMD 可调速。
+  硬件上不依赖任何外设，只用到 USB 与片内 RADIO。

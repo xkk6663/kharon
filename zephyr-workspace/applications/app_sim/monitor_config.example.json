@@ -1,0 +1,14 @@
+{
+  "broker": {
+    "host": "YOUR_BROKER_HOST",
+    "port": 8883,
+    "ca": "hub_ca.pem"
+  },
+  "app": {
+    "username": "kharon-monitor",
+    "password": "CHANGE_ME"
+  },
+  "device": "s3-0001",
+  "pc_host": "desktop",
+  "cloud_host": "vps-main"
+}

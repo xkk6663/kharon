@@ -1,0 +1,4 @@
+name: korvo_shell
+kind: lab
+board_scope: single
+board: korvo1

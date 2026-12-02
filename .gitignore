@@ -1,0 +1,36 @@
+# 本机状态与临时产物
+/.work/
+/.vscode/
+/.idea/
+**/.vscode/
+**/.kharon/
+**/.pytest_cache/
+**/__pycache__/
+*.pyc
+*.tmp
+*.bak
+Thumbs.db
+.DS_Store
+
+# 构建 / 打包产物
+**/build/
+**/build-*/
+**/.gradle/
+**/dist/
+**/local.properties
+*.apk
+
+# 本机运行配置（含 MQTT 口令 / cmd_key，只保留 example）
+**/monitor_config.json
+**/sysmon_mqtt_pc.json
+**/sysmon_mqtt_vps.json
+
+# 日志
+**/*.log
+
+# 含本机绝对路径的原始驾驶舱截图；公开快照只保留 assets/ 下的裁切版
+/驾驶舱_命令覆盖_构建通过.png
+/驾驶舱_增量复用_同值覆盖.png
+
+# 历史归档：保留在本机，但不进快照
+/zephyr-workspace/_archive/

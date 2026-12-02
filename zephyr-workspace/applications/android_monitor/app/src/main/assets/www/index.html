@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>Kharon Monitor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <div class="logo">K</div>
+      <div>
+        <div class="title">KHARON MONITOR</div>
+        <div class="sub" id="sub">远程监视器 · 正在连接</div>
+      </div>
+    </div>
+    <div class="mqtt"><span id="mqttDot" class="dot bad"></span><span id="mqttText">MQTT</span></div>
+  </header>
+
+  <nav>
+    <button class="tab active" data-page="light">灯光</button>
+    <button class="tab" data-page="pc">PC</button>
+    <button class="tab" data-page="near">近场</button>
+    <button class="tab" data-page="cloud">云端</button>
+  </nav>
+
+  <main>
+    <section id="page-light" class="page active">
+      <div class="device-row">
+        <div>
+          <div class="eyebrow">智能家居 / RGB</div>
+          <div class="h1">灯光控制</div>
+        </div>
+        <div id="device" class="device">等待设备状态</div>
+      </div>
+
+      <div class="wheel-wrap">
+        <canvas id="wheel" width="360" height="360"></canvas>
+      </div>
+
+      <div class="color-row">
+        <div id="swatch" class="swatch"></div>
+        <div>
+          <div id="hex" class="hex">#FF0ED4</div>
+          <div class="hint">拖动色轮；命令走 MQTT d/s3-0001/down</div>
+        </div>
+      </div>
+
+      <div class="card controls">
+        <label class="row">
+          <span>总开关</span>
+          <input id="power" type="checkbox" class="switch">
+        </label>
+        <label class="row">
+          <span>总亮度</span>
+          <span id="brightVal" class="value">100%</span>
+        </label>
+        <input id="bright" type="range" min="0" max="100" value="100">
+        <div id="presets" class="presets"></div>
+        <div class="section-title">8 路像素 <span>点一下写入当前颜色</span></div>
+        <div id="pixels" class="pixels"></div>
+        <div id="led48" class="hint">IO48 -</div>
+      </div>
+    </section>
+
+    <section id="page-pc" class="page">
+      <div class="mon-head">
+        <div>
+          <div class="eyebrow">PC / MQTT</div>
+          <div class="h1">PC 资源监视</div>
+        </div>
+        <div id="pcBadge" class="badge">离线</div>
+      </div>
+      <div class="meta"><span id="pcHost">-</span><span id="pcLast">最后 从未</span></div>
+      <div class="card cpu-card">
+        <div class="cpu-line"><span class="eyebrow">CPU</span><span id="pcCpu" class="cpu">--</span><span id="pcHint" class="hint">等待数据</span></div>
+        <canvas id="pcChart" class="chart"></canvas>
+      </div>
+      <div class="card">
+        <div class="eyebrow">核心</div>
+        <canvas id="pcCores" class="cores"></canvas>
+      </div>
+      <div class="card">
+        <div class="row"><span class="eyebrow">内存</span><span id="pcMem" class="right">--</span></div>
+        <div class="bar"><i id="pcMemBar"></i></div>
+      </div>
+      <div class="card">
+        <div class="eyebrow">磁盘</div>
+        <div id="pcDisks" class="disks"></div>
+      </div>
+      <div class="card">
+        <div class="row"><span class="eyebrow">远程操作</span><span id="pcCmdStatus" class="hint">离线不可用</span></div>
+        <div id="pcActions" class="cmd-grid">
+          <button data-cmd="lock">锁屏</button>
+          <button data-cmd="mute">静音</button>
+          <button data-cmd="vol_down">音量 -</button>
+          <button data-cmd="vol_up">音量 +</button>
+          <button data-cmd="open" data-arg="calc">计算器</button>
+          <button data-cmd="open" data-arg="explorer">资源管理器</button>
+          <button data-cmd="shutdown" class="danger">关机</button>
+          <button data-cmd="restart" class="danger">重启</button>
+          <button data-cmd="cancel_shutdown" class="wide">取消关机</button>
+        </div>
+      </div>
+      <div class="footline"><span id="pcTop">Top1 -</span><span class="hint">MQTT 1 Hz · 云端下发</span></div>
+    </section>
+
+    <section id="page-near" class="page near-page">
+      <div class="near-top">
+        <div class="near-id">
+          <span class="near-kicker">NEAR LINK</span>
+          <div class="near-name" id="bleDevice">未连接</div>
+          <div class="near-addr" id="bleAddr">BLE · HID</div>
+        </div>
+        <div class="near-actions">
+          <span id="bleBadge" class="badge">未连接</span>
+          <button id="bleScanBtn" class="near-btn">扫描</button>
+          <button id="bleDisconnectBtn" class="near-btn">断开</button>
+          <button id="nearExitBtn" class="near-btn near-exit">退出</button>
+        </div>
+      </div>
+      <div id="bleScanStatus" class="near-scan-status">点扫描连接 nice!nano sysmon</div>
+      <div id="bleList" class="ble-list near-list"></div>
+
+      <div class="card hid-card" id="bleHidCard">
+        <div class="hid-head">
+          <div>
+            <span class="near-kicker">VIRTUAL INPUT</span>
+            <div class="hid-title">触控板 · 键盘</div>
+          </div>
+          <div class="hid-tools">
+            <div class="layout-switch" role="group" aria-label="键鼠布局">
+              <button id="layoutPortrait" class="layout-btn active" data-layout="portrait">竖屏</button>
+              <button id="layoutLandscape" class="layout-btn" data-layout="landscape">横屏</button>
+            </div>
+            <span id="bleHidStatus" class="hid-pill">连接后可用</span>
+          </div>
+        </div>
+
+        <div class="hid-workspace">
+          <div class="hid-pad-zone">
+            <div id="bleTrackpad" class="ble-trackpad">
+              <div class="trackpad-glow"></div>
+              <div class="ble-trackpad-hint"><span>TRACKPAD</span><small>单指移动 · 双指上下滑动滚动</small></div>
+              <div class="trackpad-dot"></div>
+            </div>
+            <div class="ble-mouse-row">
+              <button id="bleLeftBtn" class="touch-key">左键</button>
+              <button id="bleRightBtn" class="touch-key">右键</button>
+              <button id="bleWheelUp" class="touch-key">滚轮 ↑</button>
+              <button id="bleWheelDown" class="touch-key">滚轮 ↓</button>
+            </div>
+          </div>
+
+          <div class="hid-key-zone">
+            <div class="ble-key-row">
+              <button class="touch-key" data-hidkey="0x28">Enter</button>
+              <button class="touch-key" data-hidkey="0x2A">⌫</button>
+              <button class="touch-key" data-hidkey="0x29">Esc</button>
+              <button class="touch-key" data-hidkey="0x2B">Tab</button>
+              <button class="touch-key" data-hidkey="0x4F">←</button>
+              <button class="touch-key" data-hidkey="0x50">↓</button>
+              <button class="touch-key" data-hidkey="0x51">↑</button>
+              <button class="touch-key" data-hidkey="0x52">→</button>
+              <button class="touch-key" data-hidkey="0x2C">Space</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="text-compose">
+          <div class="compose-label"><span>文字输入</span><small id="bleTextMode">支持中文 / English</small></div>
+          <div class="ble-text-row">
+            <input id="bleText" type="text" autocomplete="off" enterkeyhint="send" placeholder="输入中文或 English，例如“打开记事本”" />
+            <button id="bleTextSend">发送</button>
+          </div>
+        </div>
+        <div class="hid-foot"><span>HID 直连 · 无网络</span><span>中文由 PC agent 注入</span></div>
+      </div>
+    </section>
+
+    <section id="page-cloud" class="page">
+      <div class="mon-head">
+        <div>
+          <div class="eyebrow">VPS / MQTT</div>
+          <div class="h1">云端资源监视</div>
+        </div>
+        <div id="cloudBadge" class="badge">离线</div>
+      </div>
+      <div class="meta"><span id="cloudHost">-</span><span id="cloudLast">最后 从未</span></div>
+      <div class="card cpu-card">
+        <div class="cpu-line"><span class="eyebrow">CPU</span><span id="cloudCpu" class="cpu">--</span><span id="cloudHint" class="hint">等待数据</span></div>
+        <canvas id="cloudChart" class="chart"></canvas>
+      </div>
+      <div class="card">
+        <div class="eyebrow">核心</div>
+        <canvas id="cloudCores" class="cores"></canvas>
+      </div>
+      <div class="card">
+        <div class="row"><span class="eyebrow">内存</span><span id="cloudMem" class="right">--</span></div>
+        <div class="bar"><i id="cloudMemBar"></i></div>
+      </div>
+      <div class="card">
+        <div class="eyebrow">磁盘</div>
+        <div id="cloudDisks" class="disks"></div>
+      </div>
+      <div class="footline"><span id="cloudTop">Top1 -</span><span id="cloudServices" class="hint"></span></div>
+    </section>
+  </main>
+</div>
+<div id="cmdModal" class="modal">
+  <div class="modal-card">
+    <div class="h2" id="cmdTitle">确认操作？</div>
+    <div class="hint" id="cmdBody"></div>
+    <div class="modal-actions">
+      <button id="cmdCancel" class="ghost">取消</button>
+      <button id="cmdOk" class="danger">确认</button>
+    </div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

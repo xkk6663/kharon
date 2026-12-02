@@ -1,0 +1,15 @@
+/*
+ * korvo_sys 的 S3 应用级 overlay
+ *
+ * 只保留 APP 功能节点：coretemp / wdt0。
+ * 板级 console（usb_serial）、storage 分区、SoC 节点状态由
+ * kharon-boards/boards/espressif/esp32s3_korvo 提供，这里不再重复。
+ */
+
+&coretemp {
+	status = "okay";
+};
+
+&wdt0 {
+	status = "okay";
+};
