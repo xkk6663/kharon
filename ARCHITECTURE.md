@@ -3,8 +3,11 @@
 > 这份文档回答一个问题：**再往这个仓库里加第 22、第 30 个项目时，它应该长在哪、归谁管、
 > 怎么发布、怎么被别人接手**——而不是"这次把 f411_rtt 拆出去"。
 >
-> 结论先写在这里：**Kharon 不是 monorepo，也不是"一堆子模块的大仓"，而是一个
-> 「平台 + 共享层 + 项目仓」的 west 工作区**。仓按**完整项目**长，不按目录长。
+> 结论先写在这里：**Kharon 是一个「平台 + 共享层 + 应用目录」的 west 工作区**。
+> 仓库只有**一层**：平台、板级、共享、工具、文档各一个仓，**所有应用都长在根仓的
+> `applications/` 下，一个应用一个目录，不为单个应用建仓**。
+> 2026-12-03 曾按"一个完整项目一个仓"在地拆出 8 个项目仓，同日全量回滚——
+> 仓数量从 6 涨到 14，维护成本高于收益（见 §12）。
 
 ---
 
@@ -12,7 +15,7 @@
 
 | # | 不变量 | 破了会怎样 |
 |---|---|---|
-| I1 | **一个仓 = 一个可独立交付/验收的单元** | 变成"文件堆"，没人说得清哪个 commit 是能用的 |
+| I1 | **一个单元（应用目录）= 一个可独立交付/验收的东西** | 变成"文件堆"，没人说得清哪个 commit 是能用的 |
 | I2 | **依赖只能单向**：产品 → 共享层 → 板级 → 平台 | 出现环，任何一处改动都要全仓联编 |
 | I3 | **组合可复现**：入口仓用 revision 钉住"这组 commit 能一起跑" | 换机器/换人拉到的版本漂移，文档里的数字全部失效 |
 | I4 | **平台只钉一份**：Zephyr 的版本事实只有一处（manifest） | 每个项目各写一份版本，半年后互相编不过 |
@@ -32,7 +35,7 @@
 ├──────────────────────────────────────────────────────────────┤
 │ L3 共享层   elab-app-common         OTA / 存储 / 同步 / 呼吸灯   │
 ├──────────────────────────────────────────────────────────────┤
-│ L4 项目层   kharon-proj-<name>      一个完整项目一个仓           │
+│ L4 应用层   applications/<family>/<name>   一个应用一个目录（在根仓内）│
 ├──────────────────────────────────────────────────────────────┤
 │ L5 工具层   kharon-ide              CLI / 驾驶舱 / 烧录 runner  │
 ├──────────────────────────────────────────────────────────────┤
@@ -50,7 +53,7 @@
 | L3 共享 | 跨产品复用的**能力**（带 Kconfig + 公共 API + 单测） | 任何"只有某个产品会用"的东西 |
 | L4 产品 | 该产品的 `CMakeLists.txt` / `prj.conf` / `src/` / `boards/*.overlay` / `VERSION` / README | 复制来的板级、复制来的公共层、别人的产品代码 |
 | L5 工具 | 构建/烧录/串口/调试/驾驶舱的实现 | 产品源码；不得反向依赖 L4 |
-| L6 文档 | 教程、验收判据、实测证据、抓包 | 可执行源码（脚本放 L5 或项目仓） |
+| L6 文档 | 教程、验收判据、实测证据、抓包 | 可执行源码（脚本放 L5 或应用目录） |
 
 ---
 
@@ -81,46 +84,50 @@ L6 文档  ──► 所有层（只读引用，不改代码）
 
 ---
 
-## 3. 仓粒度：**一个完整项目一个仓**，仓根 = 项目根
+## 3. 粒度：一个应用 = 一个目录，仓库只有一层（根仓）
 
-这里的"项目"有严格定义，不是"目录"：
+这里的"应用"有严格定义，不是"随便放个 demo"：
 
-> **项目 = 一块（或一组）硬件 + 一个能演示、能验收的完整交付**：
-> 固件 + 主机侧代码 + 文档 + 实测证据，四样齐全，且**打开仓库第一屏就能看懂它做了什么**。
+> **应用 = 一块（或一组）硬件 + 一个能演示、能验收的完整交付**：
+> 固件 + 主机侧代码（若有）+ 文档 + 实测证据，四样齐全，且**打开它的 README 第一屏就能看懂做了什么**。
 
-按这个定义，仓库只分两档：
+**归宿只有一处：`applications/<family>/<name>/`，由根仓跟踪。** 不为它建仓、不写进 `west.yml`。
 
-| 档 | 判据 | 归宿 |
+按交付成熟度分两档（只影响 README 厚度与 CI 预算，不影响放哪）：
+
+| 档 | 判据 | 现状 |
 |---|---|---|
-| **项目仓** | 有独立演示/验收、有对外可展示的结果（数字、截图、Release 产物） | 独立仓，`kharon-proj-<name>` |
-| **实验/诊断件** | 没有独立交付价值：点灯、外设试验、能力探针、模板 | 合进 `kharon-labs` 一仓（`kharon-probe` 这类可单独留，但 README 必须写"不是产品"） |
+| **项目** | 有独立演示/验收、有对外可展示的结果（数字、截图、可烧的固件） | 8 个：f411_rtt、sysmon_bridge、s3_wifi_portal、kharon_lcd、korvo_apps、android_monitor、ct117e_board_test，加诊断件 kharon_probe |
+| **实验/脚手架** | 没有独立交付价值：点灯、外设试验、模板 | 其余 13 个（`korvo_*` 六个试验、`f411_*` 四个试验、`blinky_s3`、`input_btn`、`f103_breath`、`app_sim`、`_template`） |
 
-一个项目仓成立的四个判据（**四条都满足才建仓**）：
+判断一个目录是"项目"还是"实验"，看四条：
 
 | 判据 | 含义 | 反例 |
 |---|---|---|
 | **P1 可演示** | 能一句话说清"它做了什么"，并有截图/视频/实测数字 | `blinky_s3` 点灯没有演示价值 |
 | **P2 独立验收** | 有自己的通过标准和证据（AC 表、镜像尺寸、耗时） | `_template` 没有验收 |
-| **P3 独立发布节奏** | 会单独打 tag、单独发 Release | 同一批实验共用一个版本号 |
-| **P4 独立责任人/权限** | 需要单独授权、单独 CI、单独 issue 归属 | 两个只能一起编的目录 |
+| **P3 有版本号** | `VERSION` + `CHANGELOG` 记录过实测变化 | 每次改完不记录 |
+| **P4 有人想单独拿** | 别人会问"这个项目能单独给我吗" | 只用于内部拼装 |
 
-现有 21 个应用目录按这个定义映射（**清单可调整，规则不动**）：
+四条都满足 → 按项目档写 README（§5 完整版）；否则按实验档写"这是什么 + 怎么烧 + 已知边界"。
 
-| 目标仓 | 项目（目录） | 档 | 为什么 |
-|---|---|---|---|
-| `kharon-proj-f411-usb` | `stm32f4/f411_rtt` | 项目 | 单线 USB 烧录/调试闭环，有 AC-0~AC-9 与全部实测数字 |
-| `kharon-proj-sysmon-hid` | `nrf52/sysmon_bridge` | 项目 | 成品固件 `sysmon_hid`，有 UF2 尺寸、GATT 协议、pcap 与 HID 实机证据 |
-| `kharon-probe` | `nrf52/kharon_probe` | 诊断件（单独留） | 是 sysmon 的排障工具；README 首行必须写"不是产品" |
-| `kharon-proj-s3-portal` | `esp32s3/s3_wifi_portal` | 项目 | APSTA 配网门户，教程主线，可演示 |
-| `kharon-proj-s3-lcd` | `esp32s3/kharon_lcd` | 项目 | LCD 显示实验有可视结果，独立验收 |
-| `kharon-proj-korvo-apps` | `esp32s31/korvo_apps` | 项目（候选） | RGB + 四键 + 功放，唯一有整机演示价值的一个 |
-| `kharon-proj-android-monitor` | `android_monitor` | 项目 | 非 Zephyr、Gradle 独立构建，天然独立交付 |
-| `kharon-proj-ct117e-can` | `stm32g4/ct117e_board_test` + 根 `docs/CT117E-*.md` | 项目 | 竞赛板 + CAN 节点验收；文档必须随代码迁进仓 |
-| `kharon-labs` | `esp32s3/{blinky_s3,input_btn,korvo_wifi}`、`esp32s31/korvo_{shell,lab,sys,nvs,periph}`、`stm32f1/f103_breath`、`stm32f4/f411_{breath,dac_adc,hwpwm,modbus}`、`app_sim`、`_template` | 实验 | 单板外设试验/教程例程，没有独立释放意义 |
+现有目录映射（**清单可调整，规则不动**）：
 
-> **关键**：拆的依据是"有没有完整交付"，不是"目录在哪个文件夹"。
-> `korvo_*` 六个实验不各建六仓（那是把"散"制度化），只有 `korvo_apps` 够格独立；
-> 反过来 `sysmon_bridge` 与 `kharon_probe` 也不能挤一仓——后者的存在会稀释前者的门面。
+| 目录 | 档 | 为什么 |
+|---|---|---|
+| `stm32f4/f411_rtt` | 项目 | 单线 USB 烧录/调试闭环，有 AC-0~AC-9 与全部实测数字 |
+| `nrf52/sysmon_bridge` | 项目 | 成品固件 `sysmon_hid`，有 UF2 尺寸、GATT 协议、pcap 与 HID 实机证据 |
+| `nrf52/kharon_probe` | 项目（诊断件） | 是 sysmon 的排障工具；README 首行必须写"不是产品" |
+| `esp32s3/s3_wifi_portal` | 项目 | APSTA 配网门户，教程主线，可演示 |
+| `esp32s3/kharon_lcd` | 项目 | 整机：LCD / LED / OTA / MQTT / portal，有可视结果 |
+| `esp32s31/korvo_apps` | 项目 | RGB + 四键 + 功放，唯一有整机演示价值的一个 |
+| `android_monitor` | 项目 | 非 Zephyr、Gradle 独立构建，有 APK 产物 |
+| `stm32g4/ct117e_board_test` | 项目 | 竞赛板 + CAN 节点验收；文档随代码放在同目录 `docs/` |
+| `esp32s3/{blinky_s3,input_btn,korvo_wifi}`、`esp32s31/korvo_{shell,lab,sys,nvs,periph}`、`stm32f1/f103_breath`、`stm32f4/f411_{breath,dac_adc,hwpwm,modbus}`、`app_sim`、`_template` | 实验 | 单板外设试验/教程例程，没有独立释放意义 |
+
+> **关键**："散"不是由目录数量决定的，是由**入口数量**决定的。
+> 所有应用共用一份 `west.yml`、一套构建约定、一个根 README 索引——
+> 所以 21 个目录仍然只有一个入口；而拆成 8 个仓会多出 8 套 CI、8 份 tag、8 个要维护的门面。
 
 ---
 
@@ -134,7 +141,8 @@ cd kharon && west update
 ```
 
 `west.yml` 只做三件事：钉 Zephyr commit、钉模块闭包（`import: true`，不抄 68 条 revision）、
-钉每个项目仓的 `revision`。**它是这个工作区唯一的"能一起工作"的证明**。
+钉各层仓库的 `revision`（平台 / 板级 / 共享 / 工具 / 文档）。
+**它是这个工作区唯一的"能一起工作"的证明**；应用不占 project 条目，跟着根仓一起走。
 
 ### 4.2 一个产品一个精简清单
 
@@ -144,7 +152,7 @@ west update
 ```
 
 `f411-usb.yml` 只含 `zephyr` + `hal_stm32` + `mcuboot` + `kharon-boards` + `elab-app-common`
-+ `kharon-proj-f411-usb`。效果：接手方不用拉 1.3 GB 的 `modules/`，也不会一开屏看到 20 个无关项目。
++ 根仓（kharon）。效果：接手方不用拉 1.3 GB 的 `modules/`，也不会一开屏看到无关平台模块。
 
 ### 4.3 revision 策略（决定"可复现"还是"跟手"）
 
@@ -157,10 +165,10 @@ west update
 **升级流程（唯一允许的改法）**：
 
 ```text
-1. 项目仓：改代码 → 提交 → 打 tag vX.Y.Z → push
-2. 入口仓：把 west.yml 里该产品的 revision 改成 vX.Y.Z → 提交
+1. 应用：改代码 → 改 VERSION / CHANGELOG → 提交 → 在根仓打整体 tag vX.Y.Z → push
+2. 跨层升级（平台/板级/共享）：改 west.yml 的 revision → 提交 → 根仓指针跟上
 3. 验收：west update && west build（用精简清单跑一遍）
-4. 记录：docs 里写清"这次升级动了哪几层、旧版本号、新版本号"
+4. 记录：docs 里写清"这次动了哪几层、旧版本号、新版本号"
 ```
 
 禁止：在 `west.yml` 里写 `revision: HEAD`、在 `prj.conf` 里写死别人的路径、
@@ -168,9 +176,9 @@ west update
 
 ---
 
-## 5. 项目仓门面：打开仓库 30 秒内看懂"做了什么"
+## 5. 应用目录门面：打开目录 30 秒内看懂"做了什么"
 
-这是"以项目为仓"的真正目的，所以列为**建仓的硬要求**，不是建议。
+仓不再按项目拆，**门面责任就落到每个应用目录的 `README.md` 上**——这是硬要求，不是建议。
 
 ### 5.1 README 首屏四件事（顺序不许变）
 
@@ -185,28 +193,29 @@ west update
 
 ### 5.2 必备文件
 
-| 文件 | 项目仓 | 说明 |
+| 文件 | 项目档 | 说明 |
 |---|---|---|
 | `README.md` | ✅ | 上面 5.1 的结构 |
 | `VERSION` | ✅ | 版本唯一来源；构件的版本宏、镜像头、横幅都从这里取 |
-| `CHANGELOG.md` | ✅ | 按 tag 记录"改了什么、实测变了什么"（给接手人看趋势） |
-| `docs/` | ✅ | 验收记录、抓包、截图、方案；**证据跟着项目走**，不再散在 `kharon-docs` 里只留索引 |
+| `CHANGELOG.md` | ✅ | 按版本记录"改了什么、实测变了什么"（给接手人看趋势） |
+| `docs/` | ✅ | 验收记录、抓包、截图、方案；**证据跟着应用走**，`kharon-docs` 只留索引与教程 |
 | `assets/` | ✅ | README 首屏用的图（png/gif），与 `docs/` 的原始证据分开 |
 | `src/` `prj.conf` `boards/*.overlay` | ✅ | 构建入口 |
 | `sysbuild/` `prj_<variant>.conf` | 按需 | 有 bootloader / 多档位时 |
 | `.gitignore` `.gitattributes` | ✅ | 挡产物与真实配置；统一换行 |
 | `LICENSE` | 建议 | 私仓也建议写"All rights reserved"或明确许可 |
-| CI（`.github/workflows/build.yml`） | ✅ | 至少 build + 尺寸预算 |
+| CI | 由根仓统一 | 根 `.github/workflows` 里按应用路径做 matrix，不在每个目录建 workflow |
 
-### 5.3 GitHub 仓库本身也是门面
+### 5.3 GitHub 上的门面（仓级别）
+
+因为应用不单独建仓，仓库级别门面落在**根仓 + 每次发版**：
 
 | 位置 | 要求 |
 |---|---|
-| **About / description** | 一句话产品定义（与 README 第 1 条一致），不要写"测试仓库" |
-| **Topics** | `zephyr` + 芯片族 + 领域（如 `usb-dfu`、`ble`、`can`） |
-| **Release** | 每个 tag 发 Release，附 `zephyr.hex` / `*.uf2` / `*.signed.bin` + 首屏截图 |
-| **Social preview** | 用 `assets/` 里的演示图，别留默认灰块 |
-| **Pin 一个 issue** | "这个项目现在到哪一步、下一步做什么"（比 README 更新更勤） |
+| 根 README「应用目录索引」 | 每个项目档一行：目录 / 版本 / 一句话说明；两跳内能找到它的 README |
+| **Release** | 每次整体 tag 发 Release，按应用附 `zephyr.hex` / `*.uf2` / `*.signed.bin` / `*.apk` + 首屏截图 |
+| 根仓 About / Topics | 一句话总述 + `zephyr` + 芯片族 + 领域；单个应用不重复建仓，也就不用重复维护 About |
+| 每个应用 README 顶部 | 指回根 README 索引，说明"本应用属于 kharon 的哪条产品线" |
 
 ### 5.4 README 骨架（直接抄）
 
@@ -221,7 +230,7 @@ west update
 | 固件尺寸 | flash <x> B（<y>%）、RAM <z> B |
 | 关键指标 | <耗时 / 速率 / 精度，带条件> |
 | 验收 | <AC 条数，全 PASS / 部分> |
-| 版本 | `VERSION` = x.y.z，tag `vx.y.z` |
+| 版本 | `VERSION` = x.y.z（对应根仓整体 tag `vx.y.z`） |
 
 ## 30 秒上手
 ```powershell
@@ -241,20 +250,20 @@ west update
 
 ---
 
-## 6. 新项目接入：固定 6 步
+## 6. 新应用接入：固定 6 步
 
-以后每加一个项目（不管 STM32、ESP32、nRF 还是 Android），照这个顺序，**不许跳步**：
+以后每加一个应用（不管 STM32、ESP32、nRF 还是 Android），照这个顺序，**不许跳步**：
 
 | # | 动作 | 产物 | 通过标准 |
 |---|---|---|---|
-| 1 | 从 `_template` 起仓（或从现有项目仓复制骨架） | 新私仓 + 首次提交 | `west build` 能在空 `main()` 上过 |
+| 1 | 在 `applications/<family>/<name>` 从 `_template` 复制骨架 | 一个新目录 + 根仓提交 | `west build` 能在空 `main()` 上过 |
 | 2 | 写 `README.md`（按 §5 模板） | 接手文档 | 一个没参与过的人照 README 能编出镜像 |
-| 3 | 在 `west.yml` 加一条 project | 入口仓提交 | `west update` 后落到约定路径 |
-| 4 | 写精简清单 `--mf <product>.yml` | 单产品入口 | 干净目录 `west init -m ... --mf` 能拉全 |
-| 5 | 加 CI（编译 + 尺寸预算） | 该仓 CI | 红色能挡住合并 |
-| 6 | 在 `kharon-docs` 与根 README 索引里登记 | 文档索引 | 从根 README 两跳内能找到 |
+| 3 | 判定档位（项目 / 实验），补齐 `VERSION`（项目档还要 `CHANGELOG`） | 版本来源 | 镜像横幅里的版本与 `VERSION` 一致 |
+| 4 | 在根 README「应用目录索引」加一行 | 索引 | 从根 README 两跳内能找到它的 README |
+| 5 | 在根 CI 的 matrix 里加一条（板 + 应用路径 + 尺寸预算） | CI 条目 | 超预算会红，能挡住合并 |
+| 6 | 需要单产品精简清单时，在 `kharon-manifest` 加一份 `--mf <product>.yml` | 单产品入口 | 干净目录 `west init -m ... --mf` 能拉全 |
 
-**反例**（现在就在犯的）：先写代码、后想文档；先上板、后补 `VERSION`；先把东西塞进大仓、指望以后拆。
+**反例**：先写代码、后想文档；先上板、后补 `VERSION`；**为一个目录建一个新仓**（多一套 CI 和门面，收益为零）。
 
 ---
 
@@ -272,15 +281,17 @@ west update
 
 ---
 
-## 8. CI 与质量门（分两级，别混）
+## 8. CI 与质量门
+
+仓只有根仓一层，所以 CI 也在一处，按应用路径做 matrix：
 
 | 级别 | 在哪跑 | 跑什么 | 什么时候 |
 |---|---|---|---|
-| **单仓门** | 每个项目仓自己的 CI | 编译 + 尺寸/内存预算 + 静态检查 | 每次 push / PR |
-| **集成门** | 入口仓（或一个 `kharon-integration` 仓） | 用**钉住的平台**把所有产品各编一遍 | 每晚 / 平台升级时 / 发版前 |
+| **单应用门** | 根仓 CI 的一个 matrix 条目 | 编译 + 尺寸/内存预算 + 静态检查 | 每次 push / PR（改到该应用或公共层时） |
+| **全量门** | 根仓 CI 的夜间任务 | 用**钉住的平台**把所有项目档应用各编一遍 | 每晚 / 平台升级时 / 发版前 |
 
-单仓门保证"这个产品没坏"；集成门保证"这一组 commit 还能一起工作"。
-**没有集成门，拆仓之后就会慢慢漂**——这是拆仓必须付的成本，不能省。
+单应用门保证"这个应用没坏"；全量门保证"这一组 commit 还能一起工作"。
+两者在同一个 workflow 文件里，改预算只改一处。
 
 尺寸预算举例（写进 CI，超了就红）：
 
@@ -315,8 +326,8 @@ RAM   < 131,008 B（含 64 B retained）
 | 平台 fork | `kharon-zephyr`（若将来必须 fork） | 现在直接用上游 |
 | 板级 | `kharon-boards`（多板一仓，按 `boards/<vendor>/<board>` 分） | — |
 | 共享 | `kharon-lib-<capability>` | `elab-app-common` 历史名，先保留，新能力按新约定 |
-| 项目 | `kharon-proj-<name>`（一个完整项目一仓，仓根 = 项目根） | `kharon-probe` 是诊断件、`kharon-labs` 是实验仓，不套 `proj-`；`kharon-ide`、`kharon-docs` 是工具/文档层 |
-| 发布 | tag `vX.Y.Z`，`X` 只在"协议/分区/接口破坏性变化"时进位 | — |
+| 项目 | `applications/<family>/<name>`（一个应用一个目录，不建仓、不写进 `west.yml`） | `_template`、`app_sim`、`kharon_probe` 是特例，README 里要写明定位 |
+| 发布 | 根仓整体 tag `vX.Y.Z`，`X` 只在"协议/分区/接口破坏性变化"时进位 | `VERSION` 是应用级版本，不必与整体 tag 号相同 |
 
 权限：全部 private；接手人加 collaborator；CI 用 deploy key；**不要**把 PAT 写进 `west.yml`
 （用 `west update` 的 git credential 或 SSH url）。
@@ -329,62 +340,49 @@ RAM   < 131,008 B（含 64 B retained）
 2. **产品引用产品**：`f411_rtt` 里 include `sysmon_bridge` 的头文件。
 3. **板级逻辑写进产品**：在 `boards/*.overlay` 里定义引脚复用算法——那是 L2 的事。
 4. **共享层提前抽象**：只有一个用户就上提到 L3。
-5. **同一块板的多个实验各建一仓**：`korvo_*` 六个外设试验拆成六仓，维护成本指数上升——按 §3 只留 `korvo_apps` 一个项目仓，其余进 `kharon-labs`。
-6. **一个仓塞两个项目**：`sysmon_bridge` + `kharon_probe` 挤在一起，进仓库不知道该看哪个——门面被稀释。
+5. **为一个应用目录建仓**：多一套 CI、多一个 tag、多一个要维护的 About/Release——收益是零，成本是长期的。2026-12-03 试过 8 个，当天回滚。
+6. **应用之间复制公共代码**：第三个应用要复用第二遍时，抽到 `elab-app-common`，不要复制第三份。
 7. **`revision: main` 当交付基线**：文档里的数字第二天就不成立。
-8. **在大仓里"先放着，以后再拆"**：拆的成本随时间线性涨，收益为零。
+8. **实验目录也写完整门面**：`blinky_s3` 不需要 AC 表，写"这是什么 + 怎么烧"就够。
 9. **把 `.work`、build 产物、APK 提交**：仓库变成网盘。
 
 ---
 
-## 12. 迁移路径（分四步，每步都可停、可回退）
+## 12. 结构演进记录（含一次已回滚的尝试）
 
-| 阶段 | 动作 | 验收（做完才算过） | 风险 |
-|---|---|---|---|
-| **P0 文档化**（✅ 2026-12-03） | 本文档 + 根 README 指向它 | 任何人读一遍能说出"新项目该建在哪" | 无 |
-| **P1 试水**（✅ 本地完成 2026-12-03，待推远端） | 按"一项目一仓"拆出 `kharon-proj-f411-usb`（tag `v1.3.2`）、`kharon-proj-sysmon-hid`（tag `v0.1.0`）与诊断件 `kharon-probe`（tag `v0.1.0`）；`west.yml` 加三条（因远端未建先注释）；新增 `f411-usb.yml` / `sysmon.yml` | 干净目录 `west init -m --mf` + `west update` + `west build` 全过；原工作区不坏 | 低（三个仓都已是完整项目） |
-| **P2 收敛**（✅ 5 个项目仓本地完成 2026-12-03；`kharon-labs` 待做） | 按 §3 清单拆 `kharon-proj-s3-portal` / `-s3-lcd` / `-korvo-apps` / `-android-monitor` / `-ct117e-can`；实验件合 `kharon-labs` | 集成门第一次跑通（所有项目仓同平台各编一遍） | 中（需要 CI 与权限） |
-| **P3 退役** | 根大仓归档：README 顶部一行"入口已迁移到 kharon-manifest"，保留只读快照 | 新同事按新入口能独立走完 §6 六步 | 低 |
+| 阶段 | 动作 | 结果 |
+|---|---|---|
+| **P0 文档化**（✅ 2026-12-03） | 本文档 + 根 README 指向它 | 任何人读一遍能说出"新应用该放哪" |
+| **拆仓尝试**（❌ 2026-12-03 当天回滚） | 按"一个完整项目一个仓"在地拆出 8 个项目仓（f411 / sysmon / probe / s3-portal / s3-lcd / korvo / android / ct117e），各自 `git init` + tag | 仓数从 6 涨到 14：多出 8 套 CI、8 份 tag、8 个门面要维护；实际收益只是"打开一个目录就进一个仓"，而这个效果用 README 就能拿到。**判定为过度拆分，全量回滚** |
+| **回滚**（✅ 2026-12-03） | 8 个嵌套 `.git` 移到 `C:\Users\xiao1\Desktop\ELAB\_kharon-repo-backup-20261203\`；文件重新纳入根仓索引；`.gitignore` 与 `west.yml` 的拆仓条目删除 | 回到单根仓结构，文件内容零改动；备份保留，需要时可原地恢复 |
 
-**P1 的本地终态**（供复核）：
+### 12.1 当前仓清单（6 个）
 
-| 对象 | 状态 |
+| 仓 | 角色 |
 |---|---|
-| `applications/stm32f4/f411_rtt` | 独立仓，提交 `5e7b9d1`、tag `v1.3.2`、12 个跟踪文件、干净 |
-| `applications/nrf52/sysmon_bridge` | 独立仓，提交 `0fff184`、tag `v0.1.0`、38 个文件；README 首屏已改为"项目速览"；真实配置 0 条入库 |
-| `applications/nrf52/kharon_probe` | 独立诊断仓，提交 `fcf4f83`、tag `v0.1.0`、17 个文件 |
-| `applications/nrf52`（家族容器仓） | 已移除（仅 1 个提交、无远端、内容已被上面两仓完整覆盖）；目录本身保留为普通文件夹 |
-| `kharon-manifest` | 3 条 project（注释态）+ 2 份精简清单；`west.manifest` 离线校验通过 |
-| 根仓 | 两目录退出索引并加忽略（`2867ef5`），manifest 指针已跟上 |
+| `kharon`（根） | 应用目录（21 个）+ 根 README 索引 + ARCHITECTURE |
+| `kharon-manifest` | 入口与版本锁（`west.yml` + `f411-usb.yml` / `sysmon.yml`） |
+| `kharon-boards` | 自研板 DTS/defconfig |
+| `elab-app-common` | 跨应用共享能力 |
+| `kharon-ide` | CLI / 驾驶舱 / 烧录 runner |
+| `kharon-docs` | 教程 + 验收判据 + 实机证据 |
 
-> 三个项目仓的远端 URL 是**规划名**（`kharon-proj-f411-usb` / `kharon-proj-sysmon-hid` / `kharon-probe`），尚未创建。
-> 推送前 `west.yml` 里那三段保持注释，否则 `west update` 会因 clone 失败中断整个工作区。
+### 12.2 待做（都不改变上面的结构）
 
-**P2 本地进展**（2026-12-03）：
+1. **CI 落到根仓**：把一个 workflow 建成按应用路径的 matrix（现在还没有）；
+2. **`.work`（6.2 GB）移出仓库树**，见 §9；
+3. **CT117E 文档就近化**：工作区根 `docs/CT117E-*.md` 与截图应放进 `applications/stm32g4/ct117e_board_test/docs/`；
+4. **统一门面**：13 个实验目录缺 `README` 的补齐（只写"这是什么 / 怎么烧 / 边界"）；
+5. **精简清单补齐**：目前只有 f411 / sysmon 两份，其余项目档按需再加。
 
-| 仓 | 目录 | tag | 状态 |
-|---|---|---|---|
-| `kharon-proj-s3-portal` | `esp32s3/s3_wifi_portal` | `v0.1.0` | 独立仓，50 文件 |
-| `kharon-proj-s3-lcd` | `esp32s3/kharon_lcd` | `v0.1.0` | 独立仓，75 文件（含 OTA / MQTT / portal / 文档） |
-| `kharon-proj-korvo-apps` | `esp32s31/korvo_apps` | `v0.1.0` | 独立仓，新增 README（原目录没有） |
-| `kharon-proj-android-monitor` | `android_monitor` | `v0.1.0` | 独立仓，26 文件；**真实 `monitor_config.json` 已从历史剔除**，只留 example |
-| `kharon-proj-ct117e-can` | `stm32g4/ct117e_board_test` | `v0.1.0` | 独立仓，新增 README；原目录在根仓里**从未被跟踪** |
-
-仍待办：
-
-1. `kharon-labs`：13 个实验目录目前还在根仓里，合并需要**物理迁到 `applications/labs/`**（路径变化会牵动 `applications/README.md` 与文档链接），单独一步做；
-2. `ct117e` 的 `docs/CT117E-*.md` 与截图还在工作区根 `docs/`，应随仓迁入 `docs/`（与上一条同样是"文件移动"，未擅自做）；
-3. 5 个新项目仓的**精简清单**还没写（目前只有 `f411-usb.yml` / `sysmon.yml`）；
-4. 所有 8 个仓的远端都未创建。
-
-**回退**：P1/P2 每步都是"新增仓 + 改清单"，本地目录不动（原地 `git init`），
-任何一步失败只需把 `west.yml` 里那几条删掉，工作区立刻回到拆前状态。
+**回退说明**：拆仓尝试的痕迹只剩两处——备份目录里的 8 个 `.git`（可删可恢复），
+以及根仓历史里几条 `git rm --cached` / `revert` 提交（不影响文件内容）。
 
 ---
 
 ## 13. 一句话总结
 
-> **一个完整项目一个仓，仓根就是项目根；依赖只许向下，入口只有一个，版本钉在清单里。**
-> 打开任何项目仓的第一屏，都应该能看懂"这块板替你做了什么、现在到哪一步"——
-> 这是仓库组织方式要达到的效果，不是 README 的附加项。
-> 做到这几条，第 30 个项目进来时不用再讨论"该放哪"——按 §6 六步走就行。
+> **仓只有一层：平台 / 板级 / 共享 / 工具 / 文档各自一仓，所有应用按目录长在根仓里；依赖只许向下，入口只有一个，版本钉在清单里。**
+> 打开任何一个应用目录的第一屏，都应该能看懂"这块板替你做了什么、现在到哪一步"——
+> 这是 README 要达到的效果，不需要为它多建一个仓库。
+> 做到这几条，第 30 个应用进来时不用再讨论"该放哪"——按 §6 六步走就行。
