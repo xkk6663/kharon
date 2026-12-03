@@ -1,0 +1,10 @@
+# 统一换行处理，避免 Windows 上无关的 CRLF 噪音
+* text=auto
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.pcap binary
+*.uf2 binary
+*.hex binary
+*.bin binary

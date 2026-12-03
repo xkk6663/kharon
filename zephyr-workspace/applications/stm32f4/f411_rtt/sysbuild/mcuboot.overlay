@@ -1,0 +1,153 @@
+/*
+ * sysbuild 按镜像配置约定：sysbuild/<image>.overlay 只作用于 mcuboot 镜像。
+ * （对应 <image>.conf = 本目录下的 mcuboot.conf）
+ *
+ * 2026-12-03 起 recovery 的传输从 USART1（DAP-Link VCP）换成板载 USB CDC ACM：
+ * 只插一根 USB-C 线就能进恢复模式灌固件，不再需要 DAP-Link 的虚拟串口。
+ *
+ * 三个约束决定了下面这几段必须这么写：
+ *   1) boot/zephyr/usbd_cdc_serial.c 用 DEVICE_DT_GET(DT_NODELABEL(zephyr_udc0))
+ *      取控制器 → 板级 dts 里 `zephyr_udc0: &usbotg_fs` 必须 okay（板子默认就是）。
+ *   2) usbd_register_class(&boot_usbd, "cdc_acm_0", ...) 里的名字来自
+ *      DT_INST_FOREACH_STATUS_OKAY 的实例序号 —— 所以必须有一个 compatible
+ *      "zephyr,cdc-acm-uart" 的节点（只有一个，否则 GET_ONE 编译失败）。
+ *   3) serial_adapter.c 有一条 #error：CDC ACM 与 UART_CONSOLE 同设备时编译不过。
+ *      本工程 console 在 rtt0，天然不是同一个设备；但那个 #error 的条件写的是
+ *      "没有 zephyr,uart-mcumgr chosen" —— 所以仍然要保留这条 chosen 才不报错。
+ *      注意 CDC 分支的代码根本不读这个 chosen（serial_adapter.c:409 起的分支
+ *      在 #if defined(CONFIG_BOOT_SERIAL_UART) 里），它只是给编译期检查用。
+ */
+
+/ {
+	rtt0: rtt-uart-0 {
+		compatible = "segger,rtt-uart";
+		status = "okay";
+	};
+
+	chosen {
+		zephyr,console = &rtt0;
+		/* ★ 必须自己写：mcuboot 源码树里也有一个 boot/zephyr/app.overlay 干这件事，
+		 * 但 configuration_files.cmake 的规则是"DTC_OVERLAY_FILE 一旦被指定，
+		 * 就不再去找配置目录里的 app.overlay"——sysbuild 把本文件当 DTC_OVERLAY_FILE
+		 * 传进来，于是 MCUboot 自带的 code-partition 被跳过，boot 镜像会链到整片
+		 * 512 KB（实测 78,756 B 落在 0x08000000 起，直接压到 slot0 上）。
+		 * 漏了这条不会报错，只会在烧完之后表现为"应用起不来"。 */
+		zephyr,code-partition = &boot_partition;
+		/* 见上面第 3 点：只为满足 serial_adapter.c 的编译期检查。
+		 * CDC 模式下 recovery 不会走 usart1，这里留着不影响行为。 */
+		zephyr,uart-mcumgr = &usart1;
+	};
+
+	/* MCUboot 的 GPIO 入口写死认这个 alias（boot/zephyr/io.c:
+	 *   #define BUTTON_0_NODE DT_ALIAS(mcuboot_button0)
+	 * 板级 dts 里按键节点叫 user_button（PA0，ACTIVE_LOW|PULL_UP），
+	 * 但没有 mcuboot-button0 这个别名 —— 所以在这里补一条。
+	 * 注意 DT 属性名用连字符，宏名是下划线。 */
+	aliases {
+		mcuboot-button0 = &user_button;
+	};
+};
+
+/* ---- 恢复模式的 USB 设备 ----
+ * 节点名 cdc_acm_uart0 决定类实例名 cdc_acm_0（usbd_register_class 里写死的那个）。
+ * 不写 hw-flow-control：Windows 端不会协商 RTS/CTS，开了反而可能在
+ * 主机不拉 RTS 时把发送卡住。要求流控的驱动这时会静默丢包，排查成本极高。
+ * tx/rx fifo 用 binding 的默认 1024：F411 有 128 KB RAM，bootloader 用得起。 */
+&zephyr_udc0 {
+	cdc_acm_uart0: cdc_acm_uart0 {
+		compatible = "zephyr,cdc-acm-uart";
+	};
+};
+
+/* ---- 分区表：与 applications/stm32f4/f411_rtt/boards/blackpill_f411ce.overlay
+ *      里的那份必须字面一致（单槽 overwrite：boot 128K @0 + slot0 384K @0x20000）。
+ *
+ *      为什么 boot 从 48 K 抬到 128 K：
+ *      USB device 栈要 8–12 KB 是"教科书估计"，实测远不止——选中 CDC ACM 后
+ *      mcuboot 镜像从 42,068 B 涨到 78,756 B（+36.7 KB），拆开看是
+ *      STM32 HAL 的 PCD 驱动（HAL_PCD_IRQHandler / USB_DevInit / USB_EPStartXfer）、
+ *      udc_stm32 线程、usbd core、CDC ACM 类、net_buf 池一起进来的。
+ *      64 K 只能装 78.7 KB 里的一部分，128 K 才有 49 KB 余量。
+ *
+ *      128 KB = sector0..4（4×16K + 64K），正好停在 0x20000，
+ *      也正好是 128 KB 扇区的起点，boot 不会跨扇区边界。
+ *
+ *      slot0 = 0x20000..0x7FFFF = 384 KB = sector5..7（3×128K），
+ *      仍然是一个字节不浪费。应用实测 75 KB，余量充足。
+ *
+ *      两个镜像读同一套分区，任何一处不一致都会让 bootloader 与 app 对 slot0
+ *      起点的认知错位（表现：校验过、跳过去、立刻挂）。
+ *
+ *      为什么不是双槽：swap 要求每槽 ≥2 个扇区，0x20000 起每扇区 128 KB，
+ *      两个 256 KB 槽 + 128 KB boot = 640 KB > 512 KB（第 19 章 §8）。 */
+&flash0 {
+	/delete-node/ partitions;
+
+	partitions {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		boot_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x00000000 DT_SIZE_K(128)>;
+			label = "mcuboot";
+			read-only;
+		};
+
+		slot0_partition: partition@20000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x00020000 DT_SIZE_K(384)>;
+			label = "image-0";
+		};
+	};
+};
+
+/* ---- 软入口的 retained 区：boot mode 标志 ----
+ * 应用侧 `dfu` 写这里 + 复位，bootloader 在 io.c:199 读同一个地址。
+ *
+ * 为什么放在 RAM 最顶上、并且要把 sram0 砍掉 64 B：
+ *   1) 两个镜像是分别链接的，唯一能保证"同一地址"的办法就是 DT 字面一致；
+ *   2) 这块区若留在 sram0 里，链接器会把它当普通 RAM 分给 .bss/栈，
+ *      标志随时被踩掉（而且踩了不报错，只在偶尔"dfu 不生效"时显现）；
+ *   3) `zephyr,memory-region` 会把该区从 RAM 里摘出去，生成独立的 linker region，
+ *      不参与 .bss/stack 分配。
+ *
+ * prefix/checksum 不是装饰：冷启动时这块 RAM 是随机的，校验不过就当 NORMAL，
+ * 不会"上电莫名其妙进 recovery"。
+ * 断电丢失是预期语义 —— 软入口只在"应用还活着"时有意义。
+ *
+ * ★ 这一块在 boards/blackpill_f411ce.overlay 里有一份逐字相同的副本，改一处必须改两处。
+ */
+&sram0 {
+	/* 128 KB @0x20000000 砍成 0x1FFC0，顶上的 64 B 留给 retained 区 */
+	reg = <0x20000000 0x1FFC0>;
+};
+
+/ {
+	sram@2001ffc0 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0x2001ffc0 0x40>;
+		zephyr,memory-region = "RetainedMem";
+		status = "okay";
+
+		retainedmem0: retainedmem {
+			compatible = "zephyr,retained-ram";
+			status = "okay";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			retention0: retention@0 {
+				compatible = "zephyr,retention";
+				status = "okay";
+				reg = <0x0 0x40>;
+				prefix = [04 fa];
+				checksum = <1>;
+			};
+		};
+	};
+
+	chosen {
+		zephyr,boot-mode = &retention0;
+	};
+};

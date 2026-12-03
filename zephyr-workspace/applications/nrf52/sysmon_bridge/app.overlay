@@ -1,0 +1,25 @@
+/*
+ * sysmon_bridge HID overlay
+ *
+ * USB composite: CDC ACM console + boot keyboard HID + mouse HID.
+ * Phone connects over BLE and sends HID reports; the nRF forwards them
+ * to the PC as a normal USB keyboard/mouse.
+ */
+
+/ {
+	hid_kbd: hid_kbd {
+		compatible = "zephyr,hid-device";
+		label = "KHARON Keyboard";
+		protocol-code = "keyboard";
+		in-report-size = <8>;
+		in-polling-period-us = <1000>;
+	};
+
+	hid_mouse: hid_mouse {
+		compatible = "zephyr,hid-device";
+		label = "KHARON Mouse";
+		protocol-code = "none";
+		in-report-size = <4>;
+		in-polling-period-us = <1000>;
+	};
+};

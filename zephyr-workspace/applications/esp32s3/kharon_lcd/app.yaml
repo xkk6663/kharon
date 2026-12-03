@@ -1,0 +1,5 @@
+name: kharon_lcd
+kind: app
+board_scope: esp32s3_korvo
+requires: []
+optional: []

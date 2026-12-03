@@ -1,0 +1,7 @@
+COM=COM16
+typed=kharon
+keys=75,72,65,82,79,78
+focused_during=True
+fg_before=2097694:kharon_probe keyboard check
+fg_after=2097694:kharon_probe keyboard check
+keyboard=PASS

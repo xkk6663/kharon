@@ -1,0 +1,13 @@
+{
+  "appid": "touristappid",
+  "projectname": "sysmon-bridge",
+  "compileType": "miniprogram",
+  "libVersion": "3.5.0",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "minified": false
+  },
+  "condition": {}
+}

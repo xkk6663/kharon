@@ -1,0 +1,7 @@
+build/
+build-*/
+.work/
+*.pyc
+__pycache__/
+*.log
+*.tmp

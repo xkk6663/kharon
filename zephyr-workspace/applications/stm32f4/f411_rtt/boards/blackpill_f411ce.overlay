@@ -1,0 +1,159 @@
+/*
+ * 板级差异层（blackpill_f411ce）。
+ *
+ * 2026-12-03 起 I/O 面分两路：
+ *   console + shell → 板载 USB CDC（一根 USB-C 线就能看日志、敲命令）
+ *   日志第二份     → RTT up[1]（SWD 调试时仍可用 pyocd 读，不动老工具链）
+ *
+ * rtt0 这个 label 是 drivers/serial/Kconfig.rtt 里 UART_RTT_0 的判据
+ * （dt_nodelabel_enabled_with_compat(rtt0, ...)），少一个字都不会编进驱动。
+ */
+
+/* RTT 通道 0 保留（虽然不再是 console）。通道 0 的缓冲是编译期配置（见 prj.conf
+ * 的 SEGGER_RTT_BUFFER_SIZE_UP/DOWN），所以这里不写 tx-buffer-size/rx-buffer-size
+ * —— 那两个属性只对通道 1..3 生效。 */
+/ {
+	rtt0: rtt-uart-0 {
+		compatible = "segger,rtt-uart";
+		status = "okay";
+	};
+
+	chosen {
+		/* ★ 控制台与 shell 都指向 USB CDC 的 UART 设备。
+		 * 这条 chosen 一改，printk、LOG_BACKEND_UART、shell 回包就全部走 USB，
+		 * 不再需要 DAP-Link 的虚拟串口。 */
+		zephyr,console = &cdc_acm_uart0;
+		zephyr,shell-uart = &cdc_acm_uart0;
+		/* 板级 dts 里定义了 slot0_partition，但没给这个 chosen。
+		 * 有 MCUboot 时应用必须显式落到 slot0，否则链接地址会和 bootloader
+		 * 约定的偏移对不上（表现为"校验过、跳过去、立刻挂"）。 */
+		zephyr,code-partition = &slot0_partition;
+	};
+};
+
+/* ---- 应用态 USB CDC ACM ----
+ * 节点名 cdc_acm_uart0 决定类实例名 cdc_acm_0：subsys/usb/device_next/app/
+ * cdc_acm_serial.c 里的 usbd_register_class() 写的正是 "cdc_acm_0"，
+ * 而实例号来自 compatible="zephyr,cdc-acm-uart" 节点的枚举顺序 —— 只能有一个。
+ *
+ * 不写 hw-flow-control：Windows 不协商 RTS/CTS，开了反而可能卡住发送。
+ * tx/rx fifo 用 binding 默认 1024。
+ *
+ * 与 bootloader 的关系：mcuboot 跳转前会 usbd_disable()（boot/zephyr/arch/arm.c），
+ * 所以这边的 usbd_init/usbd_enable 拿到的是干净的外设。 */
+&zephyr_udc0 {
+	cdc_acm_uart0: cdc_acm_uart0 {
+		compatible = "zephyr,cdc-acm-uart";
+	};
+};
+
+/* ---- 分区：单槽 overwrite（boot 128K / slot0 384K）----
+ *
+ * 2026-12-03：boot 从 48 K 抬到 128 K，为的是在 MCUboot 里装下 USB device 栈
+ * （recovery 的传输从 DAP-Link 的 VCP 换成了板载 USB CDC ACM，实测 boot 78,756 B）。
+ *
+ * 这是本板唯一能成立的布局。F411 512 KB 的扇区不均匀：
+ *   sector 0..3 : 0x00000 起，各 16 KB
+ *   sector 4    : 0x10000 起，64 KB
+ *   sector 5..7 : 0x20000 起，各 128 KB
+ *
+ * boot 128 KB = sector 0..4（16K×4 + 64K），正好停在 0x20000；
+ * slot0 0x20000..0x7FFFF = 384 KB = sector5..7（3×128K），
+ * 正好到 512 KB 末尾，一个字节不浪费。
+ *
+ * 为什么不做双槽：MCUboot swap 要求"镜像区"和"trailer 区"落在不同扇区，即每槽
+ * ≥2 个扇区。0x20000 起每扇区 128 KB，两个 256 KB 槽 + 128 KB boot = 640 KB > 512 KB。
+ * 强行每槽 128 KB（=1 个扇区）时，收尾的 erase_range(trailer) 会把整槽擦掉 ——
+ * 实测写完 64 B 读回 00000000，发完最后一片读回 ffffffff。详见第 19 章 §8。
+ *
+ * ★ 这份分区表在 sysbuild/mcuboot.overlay 里有一份完全相同的副本 ——
+ *   两个镜像必须看到同一套分区，否则 bootloader 写进去的地址和 app 认定的
+ *   slot0 起点会错位。改一处必须改两处。
+ */
+&flash0 {
+	/delete-node/ partitions;
+
+	partitions {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		boot_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x00000000 DT_SIZE_K(128)>;
+			label = "mcuboot";
+			read-only;
+		};
+
+		slot0_partition: partition@20000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x00020000 DT_SIZE_K(384)>;
+			label = "image-0";
+		};
+	};
+};
+
+/* ---- 软入口的 retained 区：boot mode 标志 ----
+ * 应用侧 shell `dfu` 写这里 + sys_reboot，bootloader 在 io.c:199 读同一个地址
+ * （sysbuild/mcuboot.overlay 里有一份逐字相同的副本，改一处必须改两处）。
+ *
+ * 为什么放 RAM 最顶上、并把 sram0 砍掉 64 B：这块区必须从链接器可分配的 RAM
+ * 里摘出去，否则 .bss/栈会踩它；踩了不报错，只在"dfu 偶尔不生效"时显现。
+ * prefix/checksum 让冷启动的随机内容自动判为 NORMAL，不会误进 recovery。
+ */
+&sram0 {
+	/* 128 KB @0x20000000 砍成 0x1FFC0，顶上 64 B 给 retained 区 */
+	reg = <0x20000000 0x1FFC0>;
+};
+
+/ {
+	sram@2001ffc0 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0x2001ffc0 0x40>;
+		zephyr,memory-region = "RetainedMem";
+		status = "okay";
+
+		retainedmem0: retainedmem {
+			compatible = "zephyr,retained-ram";
+			status = "okay";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			retention0: retention@0 {
+				compatible = "zephyr,retention";
+				status = "okay";
+				reg = <0x0 0x40>;
+				prefix = [04 fa];
+				checksum = <1>;
+			};
+		};
+	};
+
+	chosen {
+		zephyr,boot-mode = &retention0;
+	};
+};
+
+/* ---- 本工程不用的板载外设（与 f411_breath 同一份清单） ---- */
+&i2c1 {
+	status = "disabled";
+};
+
+&spi1 {
+	status = "disabled";
+};
+
+&rtc {
+	status = "disabled";
+};
+
+&adc1 {
+	status = "disabled";
+};
+
+&timers4 {
+	status = "disabled";
+};
+
+/* 注意：&usbotg_fs 不能再 disable —— 上面 &zephyr_udc0 指向的就是这个节点，
+ * 关掉它 USB 驱动与 CDC 类都编不进来，console 会变成一个永远不通的设备。 */

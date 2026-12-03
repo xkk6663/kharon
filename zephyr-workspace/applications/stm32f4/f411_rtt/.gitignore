@@ -1,0 +1,8 @@
+# 兜底忽略（真正的构建目录在 workspace/build 下，本仓只防误提交）
+build/
+build-*/
+.work/
+*.pyc
+__pycache__/
+*.log
+*.tmp

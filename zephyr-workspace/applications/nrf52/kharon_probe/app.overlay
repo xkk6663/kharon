@@ -1,0 +1,82 @@
+/*
+ * kharon_probe board overlay
+ *
+ * Zephyr's promicro_nrf52840 board DTS is not the same pin map as nice!nano:
+ *   UART0  P0.09/P0.10
+ *   I2C0   P1.00/P0.11
+ *   SPI2   P1.01/P1.02/P1.07
+ *
+ * This overlay remaps the buses to the nice!nano silkscreen pins:
+ *   D2/D3  = P0.17/P0.20  -> I2C0 SDA/SCL
+ *   D4/D5/D6 = P0.22/P0.24/P1.00 -> SPI2 SCK/MOSI/MISO
+ *   P0.04/AIN2 -> battery voltage (nice!nano dedicated battery sense)
+ *   P0.15 -> PWM LED (already correct in board DTS)
+ */
+
+&i2c0_default {
+	group1 {
+		psels = <NRF_PSEL(TWIM_SDA, 0, 17)>,
+			<NRF_PSEL(TWIM_SCL, 0, 20)>;
+	};
+};
+
+&i2c0_sleep {
+	group1 {
+		psels = <NRF_PSEL(TWIM_SDA, 0, 17)>,
+			<NRF_PSEL(TWIM_SCL, 0, 20)>;
+		low-power-enable;
+	};
+};
+
+&spi2_default {
+	group1 {
+		psels = <NRF_PSEL(SPIM_SCK, 0, 22)>,
+			<NRF_PSEL(SPIM_MOSI, 0, 24)>,
+			<NRF_PSEL(SPIM_MISO, 1, 0)>;
+	};
+};
+
+&spi2_sleep {
+	group1 {
+		psels = <NRF_PSEL(SPIM_SCK, 0, 22)>,
+			<NRF_PSEL(SPIM_MOSI, 0, 24)>,
+			<NRF_PSEL(SPIM_MISO, 1, 0)>;
+		low-power-enable;
+	};
+};
+
+&adc {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	channel@2 {
+		reg = <2>;
+		zephyr,gain = "ADC_GAIN_1_6";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,input-positive = <NRF_SAADC_AIN2>;
+		zephyr,resolution = <12>;
+	};
+};
+
+/ {
+	zephyr,user {
+		io-channels = <&adc 2>;
+	};
+
+	hid_kbd: hid_kbd {
+		compatible = "zephyr,hid-device";
+		label = "KHARON Keyboard";
+		protocol-code = "keyboard";
+		in-report-size = <8>;
+		in-polling-period-us = <1000>;
+	};
+
+	hid_mouse: hid_mouse {
+		compatible = "zephyr,hid-device";
+		label = "KHARON Mouse";
+		protocol-code = "none";
+		in-report-size = <4>;
+		in-polling-period-us = <1000>;
+	};
+};

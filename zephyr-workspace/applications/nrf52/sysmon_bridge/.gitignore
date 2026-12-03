@@ -1,0 +1,16 @@
+# 构建在 workspace/build 下；这里防误提交产物与本机配置
+build/
+build-*/
+dist/
+.work/
+*.pyc
+__pycache__/
+*.log
+*.tmp
+
+# 含口令的本机配置：只允许 example 入库
+monitor_config.json
+sysmon_mqtt_pc.json
+sysmon_mqtt_vps.json
+local.properties
+*.apk

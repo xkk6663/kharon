@@ -1,0 +1,3 @@
+# 主机侧单测的构建产物（run_host_test.ps1 每次会重新生成）
+proto_dump.exe
+dump.txt
