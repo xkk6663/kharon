@@ -282,10 +282,22 @@ RAM   < 131,008 B（含 64 B retained）
 
 | 阶段 | 动作 | 验收（做完才算过） | 风险 |
 |---|---|---|---|
-| **P0 文档化**（本次） | 本文档 + 根 README 指向它 | 任何人读一遍能说出"新项目该建在哪" | 无 |
-| **P1 试水** | 拆 `kharon-app-f411-usb`、`kharon-app-sysmon`；`west.yml` 加两条；写两份精简清单 | 干净目录 `west init -m --mf` + `west update` + `west build` 全过；原工作区不坏 | 低（两个仓都已是完整产品） |
+| **P0 文档化**（✅ 2026-12-03） | 本文档 + 根 README 指向它 | 任何人读一遍能说出"新项目该建在哪" | 无 |
+| **P1 试水**（✅ 本地完成 2026-12-03，待推远端） | 拆 `kharon-app-f411-usb`（tag `v1.3.2`）、`kharon-app-sysmon`（tag `v0.1.0`）；`west.yml` 加两条（因远端未建先注释）；新增 `f411-usb.yml` / `sysmon.yml` | 干净目录 `west init -m --mf` + `west update` + `west build` 全过；原工作区不坏 | 低（两个仓都已是完整产品） |
 | **P2 收敛** | 拆 `kharon-app-korvo`、`kharon-app-esp32s3`、`kharon-app-android`、`kharon-app-ct117e`、`kharon-labs` | 集成门第一次跑通（所有产品同平台各编一遍） | 中（需要 CI 与权限） |
 | **P3 退役** | 根大仓归档：README 顶部一行"入口已迁移到 kharon-manifest"，保留只读快照 | 新同事按新入口能独立走完 §6 六步 | 低 |
+
+**P1 的本地终态**（供复核）：
+
+| 对象 | 状态 |
+|---|---|
+| `applications/stm32f4/f411_rtt` | 独立仓，1 个提交（`5e7b9d1`）、tag `v1.3.2`、12 个跟踪文件、工作区干净 |
+| `applications/nrf52` | 独立仓（家族根），1 个提交（`4ceb43d`）、tag `v0.1.0`、52 个跟踪文件；含 `sysmon_bridge` + `kharon_probe`，只有 `*.example.json` 入库 |
+| `kharon-manifest` | 新增 2 条 project（注释态）+ 2 份精简清单，提交 `b38c020`；三份清单用 `west.manifest` 离线校验通过 |
+| 根仓 | 两目录退出索引并加忽略规则（提交 `2867ef5`），manifest 指针已跟上（`3a3610a`） |
+
+> 两个产品仓的远端 URL 是**规划名**（`kharon-app-f411-usb` / `kharon-app-sysmon`），尚未创建。
+> 推送前 `west.yml` 里那两条保持注释，否则 `west update` 会因 clone 失败中断整个工作区。
 
 **回退**：P1/P2 每步都是"新增仓 + 改清单"，本地目录不动（原地 `git init`），
 任何一步失败只需把 `west.yml` 里那几条删掉，工作区立刻回到拆前状态。
