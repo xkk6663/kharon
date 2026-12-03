@@ -3,11 +3,11 @@
 > 这份文档回答一个问题：**再往这个仓库里加第 22、第 30 个项目时，它应该长在哪、归谁管、
 > 怎么发布、怎么被别人接手**——而不是"这次把 f411_rtt 拆出去"。
 >
-> 结论先写在这里：**Kharon 是一个「平台 + 共享层 + 应用目录」的 west 工作区**。
-> 仓库只有**一层**：平台、板级、共享、工具、文档各一个仓，**所有应用都长在根仓的
-> `applications/` 下，一个应用一个目录，不为单个应用建仓**。
-> 2026-12-03 曾按"一个完整项目一个仓"在地拆出 8 个项目仓，同日全量回滚——
-> 仓数量从 6 涨到 14，维护成本高于收益（见 §12）。
+> 结论先写在这里：**Kharon 的源码只有 2 个仓**——
+> `kharon`（固件仓：应用 + 板级 + 共享层 + 文档 + west 清单）与
+> `kharon-ide`（工具仓：CLI / 驾驶舱 / 烧录 runner）。
+> 分层仍然存在（L0~L6），但它现在是**仓内的目录分层**，不是"每层一个仓库"。
+> 2026-12-03 试过更多仓的两种极端（8 个项目仓、6 层各一仓），都因入口和维护成本回滚，见 §12。
 
 ---
 
@@ -27,21 +27,24 @@
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│ L0 入口层   kharon-manifest         west.yml（唯一锁文件）      │
+│ L0 入口/清单  zephyr-workspace/kharon-manifest  west.yml（约 30 行）│
 ├──────────────────────────────────────────────────────────────┤
-│ L1 平台层   zephyr @ 25851fa        + modules/（hal、mcuboot…） │
+│ L1 平台层     zephyr @ 25851fa + modules/（west 管理，不入仓）  │
 ├──────────────────────────────────────────────────────────────┤
-│ L2 板级层   kharon-boards           自研板的 DTS/defconfig      │
+│ L2 板级层     zephyr-workspace/kharon-boards   DTS/defconfig    │
 ├──────────────────────────────────────────────────────────────┤
-│ L3 共享层   elab-app-common         OTA / 存储 / 同步 / 呼吸灯   │
+│ L3 共享层     zephyr-workspace/elab-app-common OTA/存储/呼吸灯  │
 ├──────────────────────────────────────────────────────────────┤
-│ L4 应用层   applications/<family>/<name>   一个应用一个目录（在根仓内）│
+│ L4 应用层     zephyr-workspace/applications/<family>/<name>     │
 ├──────────────────────────────────────────────────────────────┤
-│ L5 工具层   kharon-ide              CLI / 驾驶舱 / 烧录 runner  │
+│ L6 文档层     zephyr-workspace/docs            教程 + 证据      │
 ├──────────────────────────────────────────────────────────────┤
-│ L6 文档层   kharon-docs             教程 + 实机证据 + 验收记录   │
+│ L5 工具层     kharon-ide/                      —— 唯一独立仓   │
 └──────────────────────────────────────────────────────────────┘
 ```
+
+**仓的归属**：L0、L2、L3、L4、L6 全在 `kharon` 这一个仓里；L5（`kharon-ide`）单独一仓，
+因为它带 Python venv / 前端产物 / 独立发布节奏，且改动不影响固件构建。
 
 各层的**唯一职责**与**禁止事项**：
 
@@ -136,42 +139,45 @@ L6 文档  ──► 所有层（只读引用，不改代码）
 ### 4.1 一个总入口
 
 ```powershell
-west init -m https://github.com/xkk6663/kharon-manifest.git kharon
-cd kharon && west update
+git clone --recursive https://github.com/xkk6663/kharon.git kharon
+cd kharon/zephyr-workspace
+west init -l kharon-manifest     # manifest 现在在根仓里，是普通目录
+west update
 ```
 
-`west.yml` 只做三件事：钉 Zephyr commit、钉模块闭包（`import: true`，不抄 68 条 revision）、
-钉各层仓库的 `revision`（平台 / 板级 / 共享 / 工具 / 文档）。
-**它是这个工作区唯一的"能一起工作"的证明**；应用不占 project 条目，跟着根仓一起走。
+`west.yml` 只做两件事：钉 Zephyr commit、钉模块闭包（`import: true`，不抄 68 条 revision）。
+板级 / 共享 / 文档 / 应用都在根仓里，因此**不需要**用 project 记录去拉它们——
+这一点很重要：如果把它们写成 project，`west update` 会在"该路径的 git 根已经被父仓接管"
+的位置跑 reset，会毁掉未提交改动。实测已知：`west` 允许 manifest 是父仓里的普通目录
+（topdir / `west manifest --path` / `west list` / `west build` 配置阶段都正常）。
 
 ### 4.2 一个产品一个精简清单
 
 ```powershell
-west init -m https://github.com/xkk6663/kharon-manifest.git --mf f411-usb.yml kharon-f411
-west update
+# 在已 clone 的根仓里，临时把 .west/config 的 file 指向窄清单；或做一份新工作区：
+#   cat zephyr-workspace/kharon-manifest/f411-usb.yml > /tmp/... （见 §9）
 ```
 
-`f411-usb.yml` 只含 `zephyr` + `hal_stm32` + `mcuboot` + `kharon-boards` + `elab-app-common`
-+ 根仓（kharon）。效果：接手方不用拉 1.3 GB 的 `modules/`，也不会一开屏看到无关平台模块。
+`f411-usb.yml` / `sysmon.yml` 只含 `zephyr` + 该产品真正引用的模块（allowlist），
+省掉 1 G+ 的无关 `modules/`。它们**只筛平台模块**，不再列任何项目仓。
 
-### 4.3 revision 策略（决定"可复现"还是"跟手"）
+### 4.3 版本策略（决定"可复现"还是"跟手"）
 
-| 场景 | revision 写什么 | 后果 |
+| 场景 | 写什么 | 后果 |
 |---|---|---|
-| 发布 / 交付 / 给别人接手 | **tag**（`v0.1.0`） | 可复现，文档里的数字作数；升版本要显式改清单 |
-| 自己天天改 | 分支（`main`） | `west update` 直接跟手；但别人拉到的会漂，不能作为交付基线 |
-| 平台（zephyr） | **commit 哈希** | 唯一正确写法；分支会在你不知情时变 |
+| 发布 / 交付 / 给人接手 | **根仓整体 tag**（`vX.Y.Z`） | 可复现；应用 `VERSION` 与之对应 |
+| 平台（zephyr）与第三方模块 | **commit 哈希** | 唯一正确写法；分支会在你不知情时变 |
+| 自己天天改 | 工作区分支 | 只影响本机；对外交付必须打 tag |
 
 **升级流程（唯一允许的改法）**：
 
 ```text
-1. 应用：改代码 → 改 VERSION / CHANGELOG → 提交 → 在根仓打整体 tag vX.Y.Z → push
-2. 跨层升级（平台/板级/共享）：改 west.yml 的 revision → 提交 → 根仓指针跟上
-3. 验收：west update && west build（用精简清单跑一遍）
-4. 记录：docs 里写清"这次动了哪几层、旧版本号、新版本号"
+1. 应用：改代码 → 改 VERSION / CHANGELOG → 提交 → 根仓整体 tag vX.Y.Z → push
+2. 平台升级：改 west.yml 的 zephyr revision（一处）→ west update → 重编所有项目档应用
+3. 记录：docs 里写清"这次动了哪几层、旧版本号、新版本号"
 ```
 
-禁止：在 `west.yml` 里写 `revision: HEAD`、在 `prj.conf` 里写死别人的路径、
+禁止：在 `west.yml` 里写 `revision: HEAD`、在 `prj.conf` 里写死别人的绝对路径、
 把 `zephyr` 换成"最新 main"却不改文档里的实测数字。
 
 ---
@@ -320,14 +326,14 @@ RAM   < 131,008 B（含 64 B retained）
 
 ## 10. 命名与权限
 
-| 类别 | 约定 | 现有例外（保留，不为改名付代价） |
+| 类别 | 约定 | 说明 |
 |---|---|---|
-| 入口 | `kharon-manifest` | — |
-| 平台 fork | `kharon-zephyr`（若将来必须 fork） | 现在直接用上游 |
-| 板级 | `kharon-boards`（多板一仓，按 `boards/<vendor>/<board>` 分） | — |
-| 共享 | `kharon-lib-<capability>` | `elab-app-common` 历史名，先保留，新能力按新约定 |
-| 项目 | `applications/<family>/<name>`（一个应用一个目录，不建仓、不写进 `west.yml`） | `_template`、`app_sim`、`kharon_probe` 是特例，README 里要写明定位 |
-| 发布 | 根仓整体 tag `vX.Y.Z`，`X` 只在"协议/分区/接口破坏性变化"时进位 | `VERSION` 是应用级版本，不必与整体 tag 号相同 |
+| 固件仓 | `kharon`（含 `zephyr-workspace/{applications,kharon-boards,elab-app-common,docs,kharon-manifest}`） | 唯一一个装源码的仓 |
+| 工具仓 | `kharon-ide` | 唯一子模块；带 venv / 前端产物，独立发布 |
+| 平台 fork | `kharon-zephyr`（若将来必须 fork） | 现在直接用上游，由 `west.yml` 钉 commit |
+| 应用 | `applications/<family>/<name>`（一个应用一个目录，不建仓、不写进 `west.yml`） | `_template`、`app_sim`、`kharon_probe` 是特例，README 里要写明定位 |
+| 板级 / 共享 | `kharon-boards` / `elab-app-common`（目录名保留，已在固件仓内） | 不单独建仓 |
+| 发布 | 固件仓整体 tag `vX.Y.Z`；IDE 自己一套 tag | `VERSION` 是应用级版本，不必与整体 tag 号相同 |
 
 权限：全部 private；接手人加 collaborator；CI 用 deploy key；**不要**把 PAT 写进 `west.yml`
 （用 `west update` 的 git credential 或 SSH url）。
@@ -348,41 +354,48 @@ RAM   < 131,008 B（含 64 B retained）
 
 ---
 
-## 12. 结构演进记录（含一次已回滚的尝试）
+## 12. 结构演进记录（两次已回滚的尝试）
 
 | 阶段 | 动作 | 结果 |
 |---|---|---|
 | **P0 文档化**（✅ 2026-12-03） | 本文档 + 根 README 指向它 | 任何人读一遍能说出"新应用该放哪" |
-| **拆仓尝试**（❌ 2026-12-03 当天回滚） | 按"一个完整项目一个仓"在地拆出 8 个项目仓（f411 / sysmon / probe / s3-portal / s3-lcd / korvo / android / ct117e），各自 `git init` + tag | 仓数从 6 涨到 14：多出 8 套 CI、8 份 tag、8 个门面要维护；实际收益只是"打开一个目录就进一个仓"，而这个效果用 README 就能拿到。**判定为过度拆分，全量回滚** |
-| **回滚**（✅ 2026-12-03） | 8 个嵌套 `.git` 移到 `C:\Users\xiao1\Desktop\ELAB\_kharon-repo-backup-20261203\`；文件重新纳入根仓索引；`.gitignore` 与 `west.yml` 的拆仓条目删除 | 回到单根仓结构，文件内容零改动；备份保留，需要时可原地恢复 |
+| **拆仓尝试**（❌ 2026-12-03 当天回滚） | 按"一个完整项目一个仓"在地拆出 8 个项目仓，各自 `git init` + tag | 仓数 6 → 14：多出 8 套 CI、8 份 tag、8 个门面；收益只有"打开一个目录进一个仓"。**过度拆分，全量回滚** |
+| **六层各一仓**（原形态） | 平台 / 板级 / 共享 / 工具 / 文档 / 入口各一仓（+根仓 = 6 个） | 每次改一行 DTS 或一篇文档都要回根仓再提交一次指针；单机单人开发，这个税不值得 |
+| **收成 2 仓**（✅ 2026-12-03） | `kharon-boards` / `elab-app-common` / `kharon-docs` / `kharon-manifest` 的 `.git` 移入备份目录，内容并入固件仓；`.gitmodules` 只留 `kharon-ide`；`west.yml` 删掉这四条 project（否则 `west update` 会 reset 父仓） | 仓数 6 → **2**；`west topdir` / `manifest --validate` / `west list` / `west boards` / `west build --cmake-only` 全部实测通过 |
 
-### 12.1 当前仓清单（6 个）
+### 12.1 当前仓清单（2 个）
 
-| 仓 | 角色 |
+| 仓 | 内容 |
 |---|---|
-| `kharon`（根） | 应用目录（23 个）+ 根 README 索引 + ARCHITECTURE |
-| `kharon-manifest` | 入口与版本锁（`west.yml` + `f411-usb.yml` / `sysmon.yml`） |
-| `kharon-boards` | 自研板 DTS/defconfig |
-| `elab-app-common` | 跨应用共享能力 |
-| `kharon-ide` | CLI / 驾驶舱 / 烧录 runner |
-| `kharon-docs` | 教程 + 验收判据 + 实机证据 |
+| `kharon`（固件仓） | 应用（23 个目录）、`kharon-boards`、`elab-app-common`、`docs`、`kharon-manifest`（west 清单与精简清单）、根 README / ARCHITECTURE |
+| `kharon-ide`（工具仓，子模块） | CLI、驾驶舱、烧录 runner、`.deps`（venv / ccache / 工具链缓存） |
 
-### 12.2 待做（都不改变上面的结构）
+### 12.2 并仓带来的两个已知约束
 
-1. **CI 落到根仓**：把一个 workflow 建成按应用路径的 matrix（现在还没有）；
+1. **板级 / 共享模块必须用 `EXTRA_ZEPHYR_MODULES` 挂进构建**——它们不再是 west project，
+   Zephyr 的自动发现看不到；`ZEPHYR_EXTRA_MODULES` 也支持（`zephyr_module.cmake:39` 二者合并）。
+   每个 shell 需设：
+   `EXTRA_ZEPHYR_MODULES=<topdir>\kharon-boards;<topdir>\elab-app-common`，
+   `kharon` CLI 的 provider 会自动设。
+2. **`west update` 只碰 zephyr 与上游模块**；板级 / 共享 / 文档 / 应用随固件仓走，
+   更新它们用普通 `git pull`，不用 west。
+
+### 12.3 待做（都不改变上面的结构）
+
+1. **CI 落到固件仓**：一个 workflow、按应用路径 matrix（现在还没有）；
 2. **`.work`（6.2 GB）移出仓库树**，见 §9；
-3. **CT117E 文档就近化**：工作区根 `docs/CT117E-*.md` 与截图应放进 `applications/stm32g4/ct117e_board_test/docs/`；
-4. **统一门面**：15 个实验目录缺 `README` 的补齐（只写"这是什么 / 怎么烧 / 边界"）；
-5. **精简清单补齐**：目前只有 f411 / sysmon 两份，其余项目档按需再加。
+3. **CT117E 文档就近化**：工作区根 `docs/CT117E-*.md` 与截图应进 `applications/stm32g4/ct117e_board_test/docs/`；
+4. **统一门面**：15 个实验目录缺 README 的补齐（只写"这是什么 / 怎么烧 / 边界"）；
+5. **接手复现**：在干净目录跑一次 `git clone --recursive` + `west init -l` + `west update` + 一个应用构建（需网络，未做）。
 
-**回退说明**：拆仓尝试的痕迹只剩两处——备份目录里的 8 个 `.git`（可删可恢复），
-以及根仓历史里几条 `git rm --cached` / `revert` 提交（不影响文件内容）。
+**回退说明**：两次尝试的 `.git` 都在 `C:\Users\xiao1\Desktop\ELAB\_kharon-repo-backup-20261203\`
+（`merge-2repo\` 下是本次四个仓），要恢复某个仓只需把对应 `.git` 移回原位。
 
 ---
 
 ## 13. 一句话总结
 
-> **仓只有一层：平台 / 板级 / 共享 / 工具 / 文档各自一仓，所有应用按目录长在根仓里；依赖只许向下，入口只有一个，版本钉在清单里。**
+> **源码只有 2 个仓：`kharon` 装固件（应用 / 板级 / 共享 / 文档 / 清单），`kharon-ide` 装工具；依赖只许向下，入口只有一个，版本钉在清单里。**
 > 打开任何一个应用目录的第一屏，都应该能看懂"这块板替你做了什么、现在到哪一步"——
 > 这是 README 要达到的效果，不需要为它多建一个仓库。
 > 做到这几条，第 30 个应用进来时不用再讨论"该放哪"——按 §6 六步走就行。

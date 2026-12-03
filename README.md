@@ -31,23 +31,22 @@ Kharon 是一个面向 **Zephyr** 的实机工作区：一边做 nice!nano（nRF
 
 这条链路已经在 Windows 上跑通：BLE 广播、GATT、MTU 247、96 B SNAP、USB CDC（`COM21`）、HID 键鼠和中文注入都有实机记录。
 
-## 为什么有根仓库
+## 为什么只有两个仓
 
-根仓库不是 monorepo，也不复制五个子仓库的源码历史。它只做三件事：
+源码一共两个仓，`git clone --recursive` 一次就全在手：
 
-| 作用 | 具体内容 |
+| 仓 | 内容 |
 |---|---|
-| 给工作区自有源码一个远端 | `zephyr-workspace/applications/`、`patches/`、根 `firmware/` 没有独立仓库，由根仓库跟踪 |
-| 固定“这一组提交能一起工作” | 用 5 个 submodule gitlink 钉住 IDE、文档、板级、清单和公共层各自的 commit |
-| 提供单入口 | 一个 `git clone --recursive` + 一份根 README，换机器或新人接手先看这里 |
+| **`kharon`**（本仓，固件仓） | `zephyr-workspace/applications/`（23 个应用目录）、`kharon-boards`（板级 DTS/defconfig）、`elab-app-common`（共享层 OTA/存储/呼吸灯）、`docs/`（教程与验收证据）、`kharon-manifest`（west 清单）、根 README 与 `ARCHITECTURE.md` |
+| **`kharon-ide`**（子模块，工具仓） | CLI、驾驶舱、烧录 runner、`.deps`（venv / ccache / 工具链缓存） |
 
-它**不负责**日常子仓库开发：改 IDE 进 `kharon-ide`，改板级进 `kharon-boards`，改文档进 `kharon-docs`。子仓库提交后，根仓库需要显式更新一次指针。
+为什么这样切：改一行 DTS、抽一个共享能力、补一篇文档，绝大多数时候和应用代码是同一次改动——分开成 6 个仓就要各自提交 + 回根仓再提交一次指针，单人开发时这笔税没有任何收益。IDE 留着独立是因为它带 Python venv 和前端产物、发布节奏与固件无关、坏了也不影响编译。
 
-> 这就是**稳定形态**，不是过渡。分层（平台 / 板级 / 共享 / 应用 / 工具 / 文档）与"打开任一应用目录第一屏就看得懂"的门面标准见 [`ARCHITECTURE.md`](ARCHITECTURE.md)：仓只有一层（平台、板级、共享、工具、文档各一仓 + 本根仓），所有应用按目录长在本仓里，`kharon-manifest` 是唯一入口。2026-12-03 曾试过"一个项目一个仓"，仓数涨到 14 后当天回滚。
+> 分层（平台 / 板级 / 共享 / 应用 / 工具 / 文档）与"打开任一应用目录第一屏就看得懂"的门面标准见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。2026-12-03 试过两个极端（8 个项目仓、六层各一仓），都当天回滚，记录在该文档 §12。
 
 ### 应用目录索引
 
-`zephyr-workspace/applications/` 下每个目录就是一个独立项目；全部由根仓跟踪，不单独建仓：
+`zephyr-workspace/applications/` 下每个目录就是一个独立项目；全部由本仓跟踪，不单独建仓：
 
 | 目录 | 版本 | 打开能看到什么 |
 |---|---|---|
@@ -107,13 +106,13 @@ kharon/
 │   ├── update-nice_nano_bootloader-0.9.2_nosd.uf2
 │   ├── update-nice_nano_bootloader-0.9.2_nosd.hex
 │   └── flash_nrf52840.ps1
-├── kharon-ide/                       # 子模块：IDE / CLI / Web 驾驶舱
-├── zephyr-workspace/                 # west topdir
-│   ├── applications/                 # 各芯片族应用源码（根仓库跟踪）
-│   ├── docs/                         # 子模块：Zephyr 教程与实机证据（kharon-docs）
-│   ├── kharon-boards/                # 子模块：自研板 Zephyr module
-│   ├── kharon-manifest/              # 子模块：west 清单与产品登记
-│   ├── elab-app-common/              # 子模块：OTA / 存储 / 同步等公共层
+├── kharon-ide/                       # 子模块（唯一的独立仓）：IDE / CLI / Web 驾驶舱
+├── zephyr-workspace/                 # west topdir（其余全部由本仓跟踪）
+│   ├── applications/                 # 各芯片族应用源码（23 个目录）
+│   ├── docs/                         # Zephyr 教程与实机证据
+│   ├── kharon-boards/                # 自研板 Zephyr module（构建时用 EXTRA_ZEPHYR_MODULES 挂入）
+│   ├── elab-app-common/              # OTA / 存储 / 同步等公共层（同上）
+│   ├── kharon-manifest/              # west 清单（west.yml / f411-usb.yml / sysmon.yml）
 │   ├── patches/                      # 树内补丁
 │   ├── zephyr/                       # west 产物，可重建，忽略
 │   ├── modules/                      # west 模块闭包，可重建，忽略
@@ -123,17 +122,32 @@ kharon/
 └── KharonMonitor-debug.apk           # Android 调试包，构建产物，忽略
 ```
 
-### 五个子模块
+### 唯一的子模块
 
 | 路径 | 仓库 | 职责 |
 |---|---|---|
 | `kharon-ide/` | [kharon-ide](https://github.com/xkk6663/kharon-ide) | Zephyr IDE / CLI / Web 驾驶舱：构建、烧录、串口、调试、工作区识别 |
-| `zephyr-workspace/docs/` | [kharon-docs](https://github.com/xkk6663/kharon-docs) | Zephyr 教程、实机记录、抓包证据和 SVG 示意图 |
-| `zephyr-workspace/kharon-boards/` | [kharon-boards](https://github.com/xkk6663/kharon-boards) | 自研板的 Zephyr module，板级真相 |
-| `zephyr-workspace/kharon-manifest/` | [kharon-manifest](https://github.com/xkk6663/kharon-manifest) | west 清单、产品登记、app × board × target 关系 |
-| `zephyr-workspace/elab-app-common/` | [elab-app-common](https://github.com/xkk6663/elab-app-common) | 应用公共层：`breath_sync` / `ota_engine` / `store` |
 
-根仓库的 `.gitmodules` 只固定这五个指针；`zephyr/`、`modules/`、`bootloader/`、`tools/`、`build/` 都是可重建的 west / 构建产物，不进版本库。
+板级（`kharon-boards`）、公共层（`elab-app-common`）、文档（`docs`）、清单（`kharon-manifest`）都已并在本仓里，
+**不再是子模块**——改它们和应用代码是同一次提交，不再需要回根仓补指针。它们的旧仓 `.git` 备份在
+`C:\Users\xiao1\Desktop\ELAB\_kharon-repo-backup-20261203\merge-2repo\`。
+
+`zephyr/`、`modules/`、`bootloader/`、`tools/`、`build/` 都是可重建的 west / 构建产物，不进版本库。
+
+### 编译前要设的环境
+
+因为板级与公共层不再是 west project，Zephyr 的自动模块发现看不到它们，必须显式挂进去：
+
+```powershell
+$ws = "<你 clone 的 kharon>\zephyr-workspace"
+$env:ZEPHYR_BASE           = "$ws\zephyr"
+$env:ZEPHYR_TOOLCHAIN_VARIANT = "zephyr"
+$env:ZEPHYR_SDK_INSTALL_DIR   = "C:\Users\xiao1\zephyr-sdk-1.0.1"
+$env:EXTRA_ZEPHYR_MODULES  = "$ws\kharon-boards;$ws\elab-app-common"
+```
+
+`kharon` CLI 的 provider 会自动设置这几项；直接手敲 `west build` 时才需要自己设。
+（`EXTRA_ZEPHYR_MODULES` 与 `ZEPHYR_EXTRA_MODULES` 二者在 Zephyr 4.5 里都认，内部会合并。）
 
 ## 硬件与应用矩阵
 
@@ -194,13 +208,15 @@ kharon/
 
 ```powershell
 git clone --recursive https://github.com/xkk6663/kharon.git
-cd kharon
+cd kharon\zephyr-workspace
 
-# 已经 clone 过、但子模块没拉全时
-git submodule update --init --recursive
+# manifest 就在本仓里（kharon-manifest/），不需要单独 clone
+west init -l kharon-manifest
+west update
 
-# 确认 5 个子模块都有 commit，前面没有 '-' 或 '+' 标记
-git submodule status
+# 子模块只有 kharon-ide 一个；没拉全时补一次
+git -C .. submodule update --init --recursive
+git -C .. submodule status        # 应只有 1 条，前面没有 '-' 或 '+' 标记
 ```
 
 ### 2. 走 Kharon IDE（推荐先体检）
@@ -258,7 +274,7 @@ west build -p always -d build\f411_breath -b <board> applications\stm32f4\f411_b
 
 | # | 检查 | 通过标准 |
 |---|---|---|
-| 1 | `git submodule status` | 5 条记录都有 commit，前面没有 `-` / `+` |
+| 1 | `git submodule status` | 1 条记录（kharon-ide）有 commit，前面没有 `-` / `+` |
 | 2 | `west topdir` | 指向 `zephyr-workspace` |
 | 3 | 构建 `sysmon_bridge` | 生成 `build\sysmon_hid\zephyr\zephyr.uf2`，UF2 family `0xada52840` |
 | 4 | 插上 nice!nano | 设备管理器出现 CDC 串口（当前 `COM21`）+ `HID Keyboard Device` + `HID-compliant mouse` |
@@ -475,7 +491,7 @@ git commit -m "chore: bump kharon-ide"
 git push
 ```
 
-批量拉取所有子模块：
+批量拉取子模块（现在只有 kharon-ide）：
 
 ```powershell
 git submodule update --init --recursive
