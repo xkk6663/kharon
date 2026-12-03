@@ -41,8 +41,8 @@ TOPIC_UP = f"d/{DEV}/up"
 TOPIC_DOWN = f"d/{DEV}/down"
 TOPIC_OPS = f"d/{DEV}/ops"
 TOPIC_OPS_RESP = f"d/{DEV}/opsresp"
-USER = "kharon-web"
-PASSWORD = "REDACTED"
+USER = os.environ.get("KHARON_MQTT_USER", "kharon-web")
+PASSWORD = os.environ.get("KHARON_MQTT_PASSWORD", "")
 CA_FILE = Path(__file__).with_name("hub_ca.pem")
 HTTP_PORT = 8765
 
