@@ -105,22 +105,40 @@ zephyr_udc0: &usb {
 
 &adc1 {
 	status = "okay";
-	pinctrl-0 = <&adc1_in2_pa1 &adc1_in3_pa2 &adc1_in4_pa3>;
+	/* PB12=AO1/ADC1_IN11, PB14=AO3/ADC1_IN5 (J12/J15 set 1-2). */
+	pinctrl-0 = <&adc1_in11_pb12 &adc1_in5_pb14>;
 	pinctrl-names = "default";
 };
 
 &adc2 {
 	status = "okay";
-	pinctrl-0 = <&adc2_in17_pa4 &adc2_in13_pa5 &adc2_in3_pa6 &adc2_in4_pa7>;
+	/* PB15=AO2/ADC2_IN15 (J11 set 1-2). */
+	pinctrl-0 = <&adc2_in15_pb15>;
 	pinctrl-names = "default";
 };
 
-&spi2 {
-	pinctrl-0 = <&spi2_sck_pb13 &spi2_miso_pb14 &spi2_mosi_pb15>;
-	pinctrl-names = "default";
-	cs-gpios = <&gpiob 12 GPIO_ACTIVE_LOW>;
-	status = "okay";
+&clk_lse {
+	/* PC14/PC15 are the LD7/LD8 latch inputs on CT117E-M4.  The default
+	 * nucleo_g431rb DTS enables LSE, which takes those pins away from GPIO
+	 * and leaves LD7/LD8 stuck on.  No RTC/LSE is needed for Phase A.
+	 */
+	status = "disabled";
+};
 
+&clk_lsi {
+	status = "disabled";
+};
+
+&spi2 {
+	/* PB12/PB14/PB15 are shared with the three analog pot nets through
+	 * J12/J11/J15.  Phase A uses those as ADC inputs, so SPI2 keeps its
+	 * peripheral node alive (for the NOR test build) but does NOT claim
+	 * those pins: no pinctrl-0 / cs-gpios here.
+	 */
+	status = "okay";
+};
+
+&spi2 {
 	nor_flash: nor-flash@0 {
 		compatible = "jedec,spi-nor";
 		reg = <0>;

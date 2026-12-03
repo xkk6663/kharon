@@ -39,7 +39,8 @@ static uint8_t page;
 static bool mcp_ok;
 static char line_buf[24];
 volatile uint32_t g_loop_count;
-volatile int32_t g_adc_mv[4];
+volatile int32_t g_adc_mv[3];
+static uint8_t mcp_wiper = 63;
 
 /* Only touch the panel when the line text or colour actually changes.  A full
  * redraw every loop is what made the display look like it was scanning from
@@ -96,7 +97,7 @@ static void lcd_line(uint8_t line, const char *text, uint16_t color)
 
 static void format_adc(char *out, size_t out_len, uint8_t idx, int32_t mv)
 {
-	static const char *const labels[4] = { "AO1", "AO2", "AO3", "EX4" };
+	static const char *const labels[3] = { "AO1", "AO2", "AO3" };
 	char bar[9];
 	uint8_t bars = 0;
 
@@ -119,21 +120,40 @@ static void format_adc(char *out, size_t out_len, uint8_t idx, int32_t mv)
 		 (int)((mv % 1000) / 100), bar);
 }
 
+static void format_dig(char *out, size_t out_len, uint8_t wiper)
+{
+	char bar[9];
+	uint8_t bars = (uint8_t)(((uint32_t)wiper * 8U + 63U) / 127U);
+
+	if (bars > 8U) {
+		bars = 8U;
+	}
+	for (uint8_t i = 0; i < 8U; i++) {
+		bar[i] = (i < bars) ? '#' : '-';
+	}
+	bar[8] = '\0';
+
+	snprintf(out, out_len, "DIG %03u/127 %s", (unsigned)wiper, bar);
+}
+
 static void render_adc(const int32_t *mv)
 {
 	char buf[24];
 
-	lcd_line(0, "ADC 4CH  PA1..PA4", LCD_WHITE);
+	lcd_line(0, "AO 3CH + DIG POT", LCD_WHITE);
 
-	for (uint8_t i = 0; i < 4U; i++) {
+	for (uint8_t i = 0; i < 3U; i++) {
 		format_adc(buf, sizeof(buf), i, mv[i]);
 		lcd_line((uint8_t)(i + 1U), buf,
 			 mv[i] < 0 ? LCD_RED : LCD_CYAN);
 	}
 
-	lcd_line(5, "AO1/AO2 = R38/R37", LCD_GREY);
-	lcd_line(6, "AO3 = MCP4017/J15", LCD_GREY);
-	lcd_line(7, "12BIT VREF 3.300V", LCD_GREY);
+	format_dig(buf, sizeof(buf), mcp_wiper);
+	lcd_line(4, buf, mcp_ok ? LCD_GREEN : LCD_RED);
+
+	lcd_line(5, "AO1 PB12  AO2 PB15", LCD_GREY);
+	lcd_line(6, "AO3 PB14  J11/12/15", LCD_GREY);
+	lcd_line(7, "J11/12/15 1-2 = AO", LCD_GREY);
 }
 
 static void render_summary(void)
@@ -234,7 +254,7 @@ static void run_static_tests(void)
 
 	if (adc_scan_init() == 0) {
 		items[3].status = ST_PASS;
-		snprintf(items[3].detail, sizeof(items[3].detail), "4CH");
+		snprintf(items[3].detail, sizeof(items[3].detail), "3CH+DIG");
 	}
 
 	if (eeprom_board_test(eeprom_data, sizeof(eeprom_data)) == 0) {
@@ -259,7 +279,7 @@ static void run_static_tests(void)
 
 int main(void)
 {
-	int32_t mv[4] = {0};
+	int32_t mv[3] = {0};
 	uint8_t prev_keys = 0;
 	int usb_ok;
 
@@ -294,7 +314,7 @@ int main(void)
 	       status_text(items[4].status), status_text(items[5].status),
 	       status_text(items[6].status));
 
-	for (uint8_t i = 0; i < 4; i++) {
+	for (uint8_t i = 0; i < 3; i++) {
 		if (adc_scan_read_mv(i, &mv[i]) < 0) {
 			mv[i] = -1;
 		}
@@ -334,7 +354,7 @@ int main(void)
 
 		prev_keys = keys;
 
-		for (uint8_t i = 0; i < 4; i++) {
+		for (uint8_t i = 0; i < 3; i++) {
 			if (adc_scan_read_mv(i, &mv[i]) < 0) {
 				mv[i] = -1;
 			}
@@ -346,10 +366,10 @@ int main(void)
 
 		render_page(page, keys, mv);
 
-		printk("[tele] t=%u page=%u keys=%u seen=%u PA1=%d PA2=%d PA3=%d PA4=%d\n",
+		printk("[tele] t=%u page=%u keys=%u seen=%u AO1=%d AO2=%d AO3=%d DIG=%u\n",
 		       (unsigned)k_uptime_get_32(),
 		       (unsigned)page, (unsigned)keys, (unsigned)key_seen,
-		       (int)mv[0], (int)mv[1], (int)mv[2], (int)mv[3]);
+		       (int)mv[0], (int)mv[1], (int)mv[2], (unsigned)mcp_wiper);
 
 		k_msleep(20);
 	}

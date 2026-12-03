@@ -36,9 +36,12 @@ void leds_set(uint8_t mask)
 	 */
 	uint8_t out = (uint8_t)~mask;
 
-	for (size_t i = 0; i < ARRAY_SIZE(led_data); i++) {
-		gpio_pin_set_dt(&led_data[i], (out & BIT(i)) ? 1 : 0);
-	}
+	/* Write all eight latch inputs in one port access.  Per-pin
+	 * gpio_pin_set_dt() left PC14/PC15 in their reset-low state on this
+	 * board, which made LD7/LD8 stay lit.
+	 */
+	gpio_port_set_masked_raw(led_data[0].port, 0xFF00U,
+				 ((gpio_port_pins_t)out) << 8);
 
 	/* 74LS573: LE high = transparent, low = latch */
 	gpio_pin_set_dt(&led_le, 1);

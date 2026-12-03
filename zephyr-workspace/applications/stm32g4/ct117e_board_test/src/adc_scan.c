@@ -4,7 +4,7 @@
 
 #include "adc_scan.h"
 
-#define ADC_CHANNEL_COUNT 4
+#define ADC_CHANNEL_COUNT 3
 #define ADC_VREF_MV 3300
 #define ADC_RESOLUTION 12
 
@@ -13,15 +13,16 @@ struct adc_map {
 	uint8_t channel;
 };
 
-/* Board exposes four usable analog inputs:
- * PA1 = AO1 (R38 pot), PA2 = AO2 (R37 pot),
- * PA3 = AO3 (MCP4017 wiper / J15), PA4 = EXT4.
+/* CT117E-M4 analog nets from SCH page 2:
+ * PB12 = AO1 (J12 1-2) = ADC1_IN11
+ * PB15 = AO2 (J11 1-2) = ADC2_IN15
+ * PB14 = AO3 (J15 1-2) = ADC1_IN5
+ * PB13 is the MCP4017 "Digital Res" net and is not an ADC input.
  */
 static const struct adc_map adc_map[ADC_CHANNEL_COUNT] = {
-	{ DEVICE_DT_GET(DT_NODELABEL(adc1)), 2  }, /* PA1 ADC1_IN2  */
-	{ DEVICE_DT_GET(DT_NODELABEL(adc1)), 3  }, /* PA2 ADC1_IN3  */
-	{ DEVICE_DT_GET(DT_NODELABEL(adc1)), 4  }, /* PA3 ADC1_IN4  */
-	{ DEVICE_DT_GET(DT_NODELABEL(adc2)), 17 }, /* PA4 ADC2_IN17 */
+	{ DEVICE_DT_GET(DT_NODELABEL(adc1)), 11 }, /* PB12 ADC1_IN11 */
+	{ DEVICE_DT_GET(DT_NODELABEL(adc2)), 15 }, /* PB15 ADC2_IN15 */
+	{ DEVICE_DT_GET(DT_NODELABEL(adc1)), 5  }, /* PB14 ADC1_IN5  */
 };
 
 int adc_scan_init(void)
