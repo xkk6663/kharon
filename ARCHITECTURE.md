@@ -343,7 +343,7 @@ RAM   < 131,008 B（含 64 B retained）
 |---|---|---|---|
 | **P0 文档化**（✅ 2026-12-03） | 本文档 + 根 README 指向它 | 任何人读一遍能说出"新项目该建在哪" | 无 |
 | **P1 试水**（✅ 本地完成 2026-12-03，待推远端） | 按"一项目一仓"拆出 `kharon-proj-f411-usb`（tag `v1.3.2`）、`kharon-proj-sysmon-hid`（tag `v0.1.0`）与诊断件 `kharon-probe`（tag `v0.1.0`）；`west.yml` 加三条（因远端未建先注释）；新增 `f411-usb.yml` / `sysmon.yml` | 干净目录 `west init -m --mf` + `west update` + `west build` 全过；原工作区不坏 | 低（三个仓都已是完整项目） |
-| **P2 收敛** | 按 §3 的清单拆剩余项目仓（s3-portal / s3-lcd / korvo-apps / android / ct117e-can），实验件合 `kharon-labs` | 集成门第一次跑通（所有项目仓同平台各编一遍） | 中（需要 CI 与权限） |
+| **P2 收敛**（✅ 5 个项目仓本地完成 2026-12-03；`kharon-labs` 待做） | 按 §3 清单拆 `kharon-proj-s3-portal` / `-s3-lcd` / `-korvo-apps` / `-android-monitor` / `-ct117e-can`；实验件合 `kharon-labs` | 集成门第一次跑通（所有项目仓同平台各编一遍） | 中（需要 CI 与权限） |
 | **P3 退役** | 根大仓归档：README 顶部一行"入口已迁移到 kharon-manifest"，保留只读快照 | 新同事按新入口能独立走完 §6 六步 | 低 |
 
 **P1 的本地终态**（供复核）：
@@ -359,6 +359,23 @@ RAM   < 131,008 B（含 64 B retained）
 
 > 三个项目仓的远端 URL 是**规划名**（`kharon-proj-f411-usb` / `kharon-proj-sysmon-hid` / `kharon-probe`），尚未创建。
 > 推送前 `west.yml` 里那三段保持注释，否则 `west update` 会因 clone 失败中断整个工作区。
+
+**P2 本地进展**（2026-12-03）：
+
+| 仓 | 目录 | tag | 状态 |
+|---|---|---|---|
+| `kharon-proj-s3-portal` | `esp32s3/s3_wifi_portal` | `v0.1.0` | 独立仓，50 文件 |
+| `kharon-proj-s3-lcd` | `esp32s3/kharon_lcd` | `v0.1.0` | 独立仓，75 文件（含 OTA / MQTT / portal / 文档） |
+| `kharon-proj-korvo-apps` | `esp32s31/korvo_apps` | `v0.1.0` | 独立仓，新增 README（原目录没有） |
+| `kharon-proj-android-monitor` | `android_monitor` | `v0.1.0` | 独立仓，26 文件；**真实 `monitor_config.json` 已从历史剔除**，只留 example |
+| `kharon-proj-ct117e-can` | `stm32g4/ct117e_board_test` | `v0.1.0` | 独立仓，新增 README；原目录在根仓里**从未被跟踪** |
+
+仍待办：
+
+1. `kharon-labs`：13 个实验目录目前还在根仓里，合并需要**物理迁到 `applications/labs/`**（路径变化会牵动 `applications/README.md` 与文档链接），单独一步做；
+2. `ct117e` 的 `docs/CT117E-*.md` 与截图还在工作区根 `docs/`，应随仓迁入 `docs/`（与上一条同样是"文件移动"，未擅自做）；
+3. 5 个新项目仓的**精简清单**还没写（目前只有 `f411-usb.yml` / `sysmon.yml`）；
+4. 所有 8 个仓的远端都未创建。
 
 **回退**：P1/P2 每步都是"新增仓 + 改清单"，本地目录不动（原地 `git init`），
 任何一步失败只需把 `west.yml` 里那几条删掉，工作区立刻回到拆前状态。
