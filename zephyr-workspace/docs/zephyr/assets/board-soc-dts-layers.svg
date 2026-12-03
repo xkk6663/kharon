@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 680" width="1180" height="680" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <rect x="0" y="0" width="1180" height="680" fill="#fbfcfe"/>
+  <text x="24" y="30" font-size="15" font-weight="600" fill="#0f172a">一块板的 dts 从哪来：板层 / 芯片层 / DTS 层</text>
+  <text x="24" y="52" font-size="12" fill="#64748b">板目录只写“这块 PCB 上有什么”；芯片 dtsi 在 dts/&lt;arch&gt;/&lt;vendor&gt;/&lt;series&gt;/；bindings 在 include/zephyr/dt-bindings/</text>
+
+  <rect x="24" y="78" width="1132" height="138" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <text x="40" y="106" font-size="12" font-weight="600" fill="#1d4ed8">① 板层</text>
+  <text x="40" y="126" font-size="9.5" fill="#475569">BOARD_ROOT</text>
+  <text x="40" y="148" font-size="9" fill="#94a3b8">跟板走</text>
+  <line x1="250" y1="94" x2="250" y2="200" stroke="#e2e8f0"/>
+  <text x="270" y="106" font-size="10.5" font-weight="600" fill="#0f172a">这块 PCB 上有什么</text>
+  <text x="270" y="128" font-size="10" fill="#475569">LED、按键、串口、晶振、板载外设开关</text>
+  <text x="270" y="148" font-size="10" fill="#475569">board.yml · *.dts · _defconfig</text>
+  <text x="270" y="168" font-size="10" fill="#475569">board.cmake · support/openocd.cfg</text>
+  <line x1="600" y1="94" x2="600" y2="200" stroke="#e2e8f0"/>
+  <text x="620" y="106" font-size="9" fill="#94a3b8">实际路径</text>
+  <text x="620" y="126" font-size="9.5" fill="#475569">kharon-boards/boards/st/stm32f103c8t6_bluepill/</text>
+  <text x="620" y="146" font-size="9.5" fill="#475569">（上游已有的板：zephyr/boards/weact/blackpill_f411ce/）</text>
+  <text x="620" y="170" font-size="9" fill="#94a3b8">板 dts 里的 #include 指向下面两层</text>
+  <line x1="890" y1="94" x2="890" y2="200" stroke="#e2e8f0"/>
+  <text x="910" y="106" font-size="10.5" font-weight="600" fill="#b45309">上游没有 → 自造</text>
+  <text x="910" y="128" font-size="10" fill="#475569">自己写一套（最少 6 件）</text>
+  <text x="910" y="148" font-size="10" fill="#475569">只认 board.yml：没有就被静默跳过</text>
+  <text x="910" y="170" font-size="9" fill="#94a3b8">空壳（只放 support/）不算板</text>
+
+  <rect x="24" y="230" width="1132" height="138" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <text x="40" y="258" font-size="12" font-weight="600" fill="#1d4ed8">② 芯片层</text>
+  <text x="40" y="278" font-size="9.5" fill="#475569">SOC_ROOT</text>
+  <text x="40" y="300" font-size="9" fill="#94a3b8">跟芯片走</text>
+  <line x1="250" y1="246" x2="250" y2="352" stroke="#e2e8f0"/>
+  <text x="270" y="258" font-size="10.5" font-weight="600" fill="#0f172a">这颗 SoC 内部有什么、怎么启动</text>
+  <text x="270" y="280" font-size="10" fill="#475569">start.S · soc.c · 向量表 · 链接脚本</text>
+  <text x="270" y="300" font-size="10" fill="#475569">soc.yml（注册）· Kconfig.soc（符号）</text>
+  <text x="270" y="322" font-size="9" fill="#94a3b8">跨板复用：同一颗芯片很多板共用</text>
+  <line x1="600" y1="246" x2="600" y2="352" stroke="#e2e8f0"/>
+  <text x="620" y="258" font-size="9" fill="#94a3b8">实际路径</text>
+  <text x="620" y="278" font-size="9.5" fill="#475569">zephyr/soc/st/stm32/（soc.yml + Kconfig.soc）</text>
+  <text x="620" y="298" font-size="9.5" fill="#475569">子目录 stm32f1x/ 放系列实现（soc.c 等）</text>
+  <text x="620" y="322" font-size="9" fill="#94a3b8">芯片 dtsi 不在这一层：在 dts 搜索根（见下一格）</text>
+  <line x1="890" y1="246" x2="890" y2="352" stroke="#e2e8f0"/>
+  <text x="910" y="258" font-size="10.5" font-weight="600" fill="#b45309">上游没有 → 整层搬</text>
+  <text x="910" y="280" font-size="10" fill="#475569">SoC 目录 + 芯片 dtsi + bindings 头</text>
+  <text x="910" y="302" font-size="9.5" fill="#b45309">否则 SoC 'x' is not found</text>
+  <text x="910" y="324" font-size="9" fill="#94a3b8">板写得再全也编不了（见 §3.1 的 S31）</text>
+
+  <rect x="24" y="382" width="1132" height="138" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <text x="40" y="410" font-size="12" font-weight="600" fill="#1d4ed8">③ DTS 层</text>
+  <text x="40" y="430" font-size="9.5" fill="#475569">DTS_ROOT</text>
+  <text x="40" y="452" font-size="9" fill="#94a3b8">跟封装/外设走</text>
+  <line x1="250" y1="398" x2="250" y2="504" stroke="#e2e8f0"/>
+  <text x="270" y="410" font-size="10.5" font-weight="600" fill="#0f172a">dtsi 与 bindings 从哪 include</text>
+  <text x="270" y="432" font-size="10" fill="#475569">pinctrl 按封装分文件</text>
+  <text x="270" y="452" font-size="10" fill="#475569">bindings 定属性名与常量</text>
+  <text x="270" y="474" font-size="9" fill="#94a3b8">同一颗芯片、不同封装 → 不同 pinctrl dtsi</text>
+  <line x1="600" y1="398" x2="600" y2="504" stroke="#e2e8f0"/>
+  <text x="620" y="410" font-size="9" fill="#94a3b8">实际路径</text>
+  <text x="620" y="430" font-size="9.5" fill="#475569">zephyr/dts/arm/st/f1/stm32f103X8.dtsi（芯片级）</text>
+  <text x="620" y="450" font-size="9.5" fill="#475569">modules/hal/stm32/dts/st/f1/stm32f103c(8-b)tx-pinctrl.dtsi</text>
+  <text x="620" y="474" font-size="9" fill="#94a3b8">pinctrl 由 hal_stm32 module 的 dts_root 提供；bindings 在 include/</text>
+  <line x1="890" y1="398" x2="890" y2="504" stroke="#e2e8f0"/>
+  <text x="910" y="410" font-size="10.5" font-weight="600" fill="#b45309">跟芯片一起搬</text>
+  <text x="910" y="432" font-size="10" fill="#475569">缺 dtsi → 找不到 include 的文件</text>
+  <text x="910" y="452" font-size="10" fill="#475569">缺 bindings → unknown property</text>
+  <text x="910" y="474" font-size="9" fill="#94a3b8">module 加 dts_root 才能接管这一层</text>
+
+  <rect x="24" y="536" width="364" height="104" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="40" y="560" font-size="11.5" font-weight="600" fill="#0f172a">规则 1：改板 ≠ 造板</text>
+  <text x="40" y="582" font-size="10" fill="#475569">关板载外设、加节点、改引脚 → app overlay</text>
+  <text x="40" y="600" font-size="9.5" fill="#047857">applications/stm32f4/f411_breath/boards/blackpill_f411ce.overlay</text>
+  <text x="40" y="622" font-size="9" fill="#94a3b8">板级事实（LED/console）不在这里重复声明</text>
+
+  <rect x="408" y="536" width="364" height="104" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="424" y="560" font-size="11.5" font-weight="600" fill="#0f172a">规则 2：换调试器不改板</text>
+  <text x="424" y="582" font-size="10" fill="#475569">openocd runner 的 cfg 用参数给：</text>
+  <text x="424" y="600" font-size="9.5" fill="#047857">-r openocd --config tools\openocd\stm32f4-dap.cfg</text>
+  <text x="424" y="622" font-size="9" fill="#94a3b8">默认读的是 ${BOARD_DIR}/support/openocd.cfg</text>
+
+  <rect x="792" y="536" width="364" height="104" rx="9" fill="#fff7ed" stroke="#f59e0b"/>
+  <text x="808" y="560" font-size="11.5" font-weight="600" fill="#b45309">规则 3：整板复制才叫覆盖</text>
+  <text x="808" y="582" font-size="10" fill="#475569">同名板先命中 module 的 board_root</text>
+  <text x="808" y="600" font-size="10" fill="#475569">但复制必须完整：缺 board.yml = 不存在</text>
+  <text x="808" y="622" font-size="9" fill="#94a3b8">2026-11-21 已把三个空壳/重复目录归档</text>
+
+  <text x="24" y="664" font-size="9.5" fill="#94a3b8">口径：Zephyr 4.5.99 · main@25851fa15 · 2026-11-21（依据 CMakeCache 的 BOARD_DIR 与 board.yml 扫描行为）</text>
+</svg>

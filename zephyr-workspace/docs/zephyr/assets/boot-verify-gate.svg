@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 460" width="980" height="460" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <rect x="0" y="0" width="980" height="460" fill="#fbfcfe"/>
+
+  <text x="24" y="30" font-size="15" font-weight="600" fill="#0f172a">跳不跳，由 bootloader 决定 —— 四组实测</text>
+  <text x="24" y="52" font-size="12" fill="#64748b">“应用起没起来”的唯一判据是 RTT 控制块里有没有 <tspan font-family="Consolas, monospace" fill="#b45309">SEGGER RTT</tspan> 魔数，而不是“烧录命令返回 0”</text>
+
+  <text x="44" y="100" font-size="10" font-weight="600" fill="#64748b">烧进 slot0 的东西</text>
+  <text x="306" y="100" font-size="10" font-weight="600" fill="#64748b">MCUboot 看到什么</text>
+  <text x="548" y="100" font-size="10" font-weight="600" fill="#64748b">RTT 控制块（唯一判据）</text>
+  <text x="810" y="100" font-size="10" font-weight="600" fill="#64748b">结论</text>
+
+  <rect x="30" y="114" width="932" height="68" rx="8" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="46" y="140" font-size="10" fill="#065f46" font-family="Consolas, 'Cascadia Code', monospace">zephyr.signed.hex</text>
+  <text x="46" y="160" font-size="9" fill="#64748b">sysbuild 自动用 imgtool 加的头</text>
+  <text x="306" y="140" font-size="10" fill="#334155">TLV 头在，hash 对得上</text>
+  <text x="306" y="160" font-size="9" fill="#64748b">镜像完整</text>
+  <text x="548" y="140" font-size="10" fill="#334155">魔数在，心跳 1 s 递增</text>
+  <text x="548" y="160" font-size="9" fill="#64748b">shell 也能收发</text>
+  <text x="810" y="150" font-size="11" font-weight="600" fill="#047857">跳过 ✓</text>
+
+  <rect x="30" y="190" width="932" height="68" rx="8" fill="#fff1f2" stroke="#fecdd3"/>
+  <text x="46" y="216" font-size="10" fill="#9f1239" font-family="Consolas, 'Cascadia Code', monospace">zephyr.hex（未签名）</text>
+  <text x="46" y="236" font-size="9" fill="#64748b">直接灌原始镜像</text>
+  <text x="306" y="216" font-size="10" fill="#334155">没有 TLV 头</text>
+  <text x="306" y="236" font-size="9" fill="#64748b">找不到可校验的镜像</text>
+  <text x="548" y="216" font-size="10" fill="#334155">读出全 0x00</text>
+  <text x="548" y="236" font-size="9" fill="#64748b">应用没初始化 RTT</text>
+  <text x="810" y="226" font-size="11" font-weight="600" fill="#be123c">拒绝 ✗</text>
+
+  <rect x="30" y="266" width="932" height="68" rx="8" fill="#fff1f2" stroke="#fecdd3"/>
+  <text x="46" y="292" font-size="10" fill="#9f1239" font-family="Consolas, 'Cascadia Code', monospace">signed，正文翻 1 bit</text>
+  <text x="46" y="312" font-size="9" fill="#64748b">@0x08021000，头与向量都不动</text>
+  <text x="306" y="292" font-size="10" fill="#334155">头在，hash 不符</text>
+  <text x="306" y="312" font-size="9" fill="#64748b">正文与 TLV 里的散列对不上</text>
+  <text x="548" y="292" font-size="10" fill="#334155">垃圾值，非魔数</text>
+  <text x="548" y="312" font-size="9" fill="#64748b">应用同样没跑</text>
+  <text x="810" y="302" font-size="11" font-weight="600" fill="#be123c">拒绝 ✗</text>
+
+  <rect x="30" y="342" width="932" height="68" rx="8" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="46" y="368" font-size="10" fill="#065f46" font-family="Consolas, 'Cascadia Code', monospace">重烧 signed</text>
+  <text x="46" y="388" font-size="9" fill="#64748b">不做任何“抢救”动作</text>
+  <text x="306" y="368" font-size="10" fill="#334155">TLV + hash 恢复正常</text>
+  <text x="306" y="388" font-size="9" fill="#64748b">不需要抹片/换板</text>
+  <text x="548" y="368" font-size="10" fill="#334155">魔数在，uptime 4540 ms</text>
+  <text x="548" y="388" font-size="9" fill="#64748b">心跳立刻续上</text>
+  <text x="810" y="378" font-size="11" font-weight="600" fill="#047857">跳过 ✓</text>
+
+  <rect x="24" y="424" width="932" height="26" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="40" y="441" font-size="9.5" fill="#475569">第 3 行是关键证据：向量表与 TLV 头都没动，若被跳过去最可能表现为野向量硬 fault；它没被跳，说明拦在跳转之前，且只可能由 hash 造成。</text>
+</svg>

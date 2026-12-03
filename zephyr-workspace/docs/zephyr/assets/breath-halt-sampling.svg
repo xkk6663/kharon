@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="360" viewBox="0 0 860 360">
+  <rect width="860" height="360" fill="#fbfcfe"/>
+  <text x="40" y="36" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="15" font-weight="600" fill="#0f172a">halt 快照法：为什么“运行中读 GPIO”会骗人</text>
+  <text x="40" y="58" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="12" fill="#64748b">1 kHz 软 PWM，一帧 1000 µs。核心停住时引脚电平是冻结的，每个快照就是波形上的一个随机相位点。</text>
+
+  <rect x="40" y="74" width="780" height="196" rx="9" fill="#ffffff" stroke="#e2e8f0"/>
+
+  <text x="50" y="154" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">灭 bit13=1</text>
+  <text x="50" y="229" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">亮 bit13=0</text>
+
+  <line x1="120" y1="150" x2="800" y2="150" stroke="#e2e8f0" stroke-width="1"/>
+  <line x1="120" y1="225" x2="800" y2="225" stroke="#e2e8f0" stroke-width="1"/>
+
+  <polyline points="120,225 239,225 239,150 460,150 460,225 579,225 579,150 800,150"
+            fill="none" stroke="#2563eb" stroke-width="2.4"/>
+
+  <line x1="120" y1="140" x2="120" y2="236" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="460" y1="140" x2="460" y2="236" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="800" y1="140" x2="800" y2="236" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3"/>
+
+  <text x="120" y="292" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#475569" text-anchor="middle">0 µs</text>
+  <text x="460" y="292" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#475569" text-anchor="middle">1000 µs</text>
+  <text x="800" y="292" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#475569" text-anchor="middle">2000 µs</text>
+
+  <text x="179" y="243" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#1d4ed8" text-anchor="middle">350 µs 亮</text>
+  <text x="349" y="142" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#b45309" text-anchor="middle">650 µs 灭</text>
+
+  <circle cx="133.6" cy="225" r="3.5" fill="#2563eb"/>
+  <circle cx="160.8" cy="225" r="3.5" fill="#2563eb"/>
+  <circle cx="181.2" cy="225" r="3.5" fill="#2563eb"/>
+  <circle cx="205" cy="225" r="3.5" fill="#2563eb"/>
+  <circle cx="225.4" cy="225" r="3.5" fill="#2563eb"/>
+  <circle cx="473.6" cy="225" r="3.5" fill="#2563eb"/>
+  <circle cx="521.2" cy="225" r="3.5" fill="#2563eb"/>
+
+  <circle cx="256" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="283.2" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="310.4" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="341" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="364.8" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="392" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="426" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="446.4" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="545" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="572.2" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="602.8" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="630" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="670.8" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="708.2" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="749" cy="150" r="3.5" fill="#f59e0b"/>
+  <circle cx="772.8" cy="150" r="3.5" fill="#f59e0b"/>
+
+  <circle cx="120" cy="318" r="4" fill="#2563eb"/>
+  <text x="132" y="322" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="10" fill="#475569">读到“亮”（bit13=0）</text>
+  <circle cx="270" cy="318" r="4" fill="#f59e0b"/>
+  <text x="282" y="322" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="10" fill="#475569">读到“灭”（bit13=1）</text>
+  <text x="470" y="322" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="10" fill="#047857">20 次快照：7 亮 / 13 灭 ≈ 35% 平均占空比</text>
+
+  <text x="40" y="346" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">反例：固定 20 ms 采一次 = 20 个整帧 → 永远同一相位，读出来“恒亮”或“恒灭”，都是假象。</text>
+</svg>

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" width="1000" height="520" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="520" fill="#f8fafc"/>
+  <text x="30" y="40" font-size="20" font-weight="700" fill="#0f172a">真断网续传：从 512 KB 段边界接上，HTTP 206</text>
+  <text x="30" y="66" font-size="13" fill="#64748b">固件 1,394,532 B；段锚点 256 KB；断点记录只认已完成段，段内断掉最多重传 256 KB。</text>
+
+  <!-- legend -->
+  <rect x="30" y="92" width="14" height="14" fill="#93c5fd"/>
+  <text x="52" y="104" font-size="11" fill="#475569">已确认写入（段边界）</text>
+  <rect x="196" y="92" width="14" height="14" fill="#fca5a5"/>
+  <text x="218" y="104" font-size="11" fill="#475569">断网/未确认区间</text>
+  <rect x="360" y="92" width="14" height="14" fill="#86efac"/>
+  <text x="382" y="104" font-size="11" fill="#475569">206 续传补齐</text>
+
+  <!-- bar -->
+  <text x="30" y="146" font-size="12" font-weight="600" fill="#0f172a">镜像偏移</text>
+  <rect x="30" y="158" width="900" height="42" rx="6" fill="#e2e8f0" stroke="#cbd5e1"/>
+  <rect x="30" y="158" width="338" height="42" rx="6" fill="#93c5fd"/>
+  <rect x="368" y="158" width="169" height="42" fill="#fca5a5"/>
+  <rect x="537" y="158" width="393" height="42" rx="6" fill="#86efac"/>
+
+  <!-- offsets -->
+  <g font-size="10" fill="#475569">
+    <text x="30" y="222">0</text>
+    <text x="199" y="222" text-anchor="middle">256 KB</text>
+    <text x="368" y="222" text-anchor="middle">512 KB</text>
+    <text x="538" y="222" text-anchor="middle">768 KB</text>
+    <text x="707" y="222" text-anchor="middle">1024 KB</text>
+    <text x="930" y="222" text-anchor="end">1.33 MB</text>
+  </g>
+  <g stroke="#cbd5e1" stroke-width="1">
+    <path d="M199 200 L199 210"/>
+    <path d="M368 200 L368 210"/>
+    <path d="M538 200 L538 210"/>
+    <path d="M707 200 L707 210"/>
+    <path d="M930 200 L930 210"/>
+  </g>
+
+  <!-- phase labels -->
+  <text x="40" y="186" font-size="10.5" font-weight="600" fill="#1e40af">seg0–1 完成</text>
+  <text x="382" y="186" font-size="10.5" font-weight="600" fill="#b91c1c">断网</text>
+  <text x="552" y="186" font-size="10.5" font-weight="600" fill="#047857">从 512 KB 继续</text>
+
+  <!-- before disconnect -->
+  <rect x="30" y="252" width="420" height="112" rx="10" fill="#ffffff" stroke="#bfdbfe"/>
+  <text x="46" y="278" font-size="12" font-weight="700" fill="#1d4ed8">断网前：第一次尝试</text>
+  <text x="46" y="302" font-size="10.5" fill="#475569">GET /fw/fw-v191.full.bin → 200</text>
+  <text x="46" y="322" font-size="10.5" fill="#475569">checkpoint seg=1 off=262144</text>
+  <text x="46" y="342" font-size="10.5" fill="#475569">checkpoint seg=2 off=524288</text>
+  <text x="46" y="358" font-size="10" fill="#94a3b8">随后链路断开，连接中断</text>
+
+  <!-- reconnect -->
+  <rect x="470" y="252" width="500" height="112" rx="10" fill="#ffffff" stroke="#bbf7d0"/>
+  <text x="486" y="278" font-size="12" font-weight="700" fill="#047857">恢复热点后：第二次尝试</text>
+  <text x="486" y="302" font-size="10.5" fill="#475569">GET /v1/ota/check → 200 offer 仍在</text>
+  <text x="486" y="322" font-size="10.5" fill="#475569">GET /fw/fw-v191.full.bin?dev=s3-0001 → <tspan font-weight="700" fill="#047857">206 Partial Content</tspan></text>
+  <text x="486" y="342" font-size="10.5" fill="#475569">resume accepted: off=524288 seg=2 (readback verified, 585 ms)</text>
+  <text x="486" y="358" font-size="10.5" fill="#475569">seg=3 off=786432 → seg=4 off=1048576 → 完成</text>
+
+  <!-- arrows -->
+  <path d="M450 300 L464 300" stroke="#64748b" stroke-width="1.6" marker-end="url(#a3)"/>
+  <text x="446" y="292" font-size="9" fill="#64748b">重连</text>
+
+  <!-- callouts -->
+  <rect x="30" y="392" width="290" height="82" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="44" y="416" font-size="11.5" font-weight="600" fill="#1e40af">为什么不是 200</text>
+  <text x="44" y="438" font-size="10" fill="#475569">设备先只发头，带 Range / X-Resume；</text>
+  <text x="44" y="454" font-size="10" fill="#475569">云端支持 Range 才回 206 + Content-Range。</text>
+
+  <rect x="344" y="392" width="300" height="82" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="358" y="416" font-size="11.5" font-weight="600" fill="#92400e">为什么要回读</text>
+  <text x="358" y="438" font-size="10" fill="#475569">NVS 记录与 flash 不同步；回读 [0,off)</text>
+  <text x="358" y="454" font-size="10" fill="#475569">重算段摘要，顺带续上整包 SHA。</text>
+
+  <rect x="668" y="392" width="302" height="82" rx="8" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="682" y="416" font-size="11.5" font-weight="600" fill="#047857">证据落点</text>
+  <text x="682" y="438" font-size="10" fill="#475569">cloudhub journal：18:29:44 206；</text>
+  <text x="682" y="454" font-size="10" fill="#475569">reports：{"ver":191,"result":"ok"}。</text>
+
+  <text x="30" y="500" font-size="10" fill="#94a3b8">图：docs/17-Zephyr无线能力/assets/ota-resume-206.svg · 数据来自 2026-11-26 实机验收</text>
+</svg>

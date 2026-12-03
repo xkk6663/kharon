@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="580" viewBox="0 0 1040 580" font-family="Consolas, 'Microsoft YaHei', 'Segoe UI', sans-serif">
+  <rect width="1040" height="580" fill="#fbfbfd"/>
+  <text x="30" y="34" font-size="20" font-weight="bold" fill="#1a1a1a">系统资源监视器：三端数据链（PC → nice!nano → 手机小程序）</text>
+  <text x="30" y="58" font-size="12.5" fill="#666">板子插在 PC 上只做「桥」：不采集、不计算，只把串口帧转成 BLE 通知</text>
+
+  <!-- PC -->
+  <rect x="30" y="86" width="286" height="352" rx="8" fill="#eef3fb" stroke="#7aa2d4" stroke-width="1.6"/>
+  <text x="46" y="112" font-size="14" font-weight="bold" fill="#1f3f6b">① PC（Windows）</text>
+  <rect x="46" y="126" width="254" height="86" rx="6" fill="#ffffff" stroke="#c2d4ea"/>
+  <text x="58" y="148" font-size="12.5" fill="#222">sysmon_agent.exe（常驻）</text>
+  <text x="58" y="168" font-size="11.5" fill="#444">psutil 采样 1 Hz</text>
+  <text x="58" y="186" font-size="11.5" fill="#444">CPU 总占用 / 每核 / Top3 进程</text>
+  <text x="58" y="202" font-size="11.5" fill="#444">内存 已用/总量；磁盘 各卷剩余</text>
+  <rect x="46" y="222" width="254" height="72" rx="6" fill="#ffffff" stroke="#c2d4ea"/>
+  <text x="58" y="244" font-size="12.5" fill="#222">帧编码：96 B 定长二进制</text>
+  <text x="58" y="264" font-size="11.5" fill="#444">magic 0xA5 | seq | uptime | 负载…</text>
+  <text x="58" y="282" font-size="11.5" fill="#444">CRC16 尾部 → 板子侧可校验丢弃</text>
+  <rect x="46" y="304" width="254" height="66" rx="6" fill="#ffffff" stroke="#c2d4ea"/>
+  <text x="58" y="326" font-size="12.5" fill="#222">自动发现：VID/PID 或友好名</text>
+  <text x="58" y="346" font-size="11.5" fill="#444">"nice!nano sysmon" → COMx</text>
+  <text x="58" y="364" font-size="11.5" fill="#444">断线 1 s 重扫，不弹窗、不占 CPU</text>
+  <text x="46" y="392" font-size="11" fill="#7a7a7a">可选：托盘图标 + 开机自启</text>
+  <text x="46" y="412" font-size="11" fill="#7a7a7a">不应写盘、不改注册表除自启项</text>
+
+  <!-- board -->
+  <rect x="372" y="86" width="290" height="352" rx="8" fill="#f2f7f1" stroke="#7fb07f" stroke-width="1.6"/>
+  <text x="388" y="112" font-size="14" font-weight="bold" fill="#245c28">② nice!nano（nRF52840，Zephyr）</text>
+  <rect x="388" y="126" width="258" height="76" rx="6" fill="#ffffff" stroke="#cfe4cf"/>
+  <text x="400" y="148" font-size="12.5" fill="#222">USB CDC ACM（tty 侧）</text>
+  <text x="400" y="168" font-size="11.5" fill="#444">USBD + cdc_acm_uart0 节点</text>
+  <text x="400" y="186" font-size="11.5" fill="#444">UART 中断 → 环形缓冲（96*4 B）</text>
+  <rect x="388" y="212" width="258" height="86" rx="6" fill="#ffffff" stroke="#cfe4cf"/>
+  <text x="400" y="234" font-size="12.5" fill="#222">帧校验 + 分片（128-bit UUID 服务）</text>
+  <text x="400" y="254" font-size="11.5" fill="#444">crc16 错 → 丢帧并计数（不重传）</text>
+  <text x="400" y="272" font-size="11.5" fill="#444">MTU 23 → 分 5~6 片；MTU≥99 → 单片</text>
+  <text x="400" y="290" font-size="11.5" fill="#444">notify 未订阅 → 直接丢，防内存堆积</text>
+  <rect x="388" y="308" width="258" height="62" rx="6" fill="#ffffff" stroke="#cfe4cf"/>
+  <text x="400" y="330" font-size="12.5" fill="#222">BLE 外设（NUS 兼容 或 自定义 GATT）</text>
+  <text x="400" y="350" font-size="11.5" fill="#444">广播含 128-bit 主服务 UUID（iOS 必需）</text>
+  <text x="400" y="368" font-size="11.5" fill="#444">广播重启在断开后 200 ms 内完成</text>
+  <text x="388" y="392" font-size="11" fill="#7a7a7a">LED 状态：慢闪=等连接 / 常亮=已连 / 快闪=串口无数据</text>
+  <text x="388" y="412" font-size="11" fill="#7a7a7a">无电池；由 USB 供电，功耗不设预算</text>
+
+  <!-- phone -->
+  <rect x="714" y="86" width="296" height="352" rx="8" fill="#fdf5ee" stroke="#d8a570" stroke-width="1.6"/>
+  <text x="730" y="112" font-size="14" font-weight="bold" fill="#7a4a12">③ 手机：微信小程序</text>
+  <rect x="730" y="126" width="264" height="84" rx="6" fill="#ffffff" stroke="#ead3b8"/>
+  <text x="742" y="148" font-size="12.5" fill="#222">BLE 中心设备（createBLEConnection）</text>
+  <text x="742" y="168" font-size="11.5" fill="#444">notifyBLECharacteristicValueChange</text>
+  <text x="742" y="186" font-size="11.5" fill="#444">onBLECharacteristicValueChange 拼片</text>
+  <text x="742" y="204" font-size="11.5" fill="#444">seq 丢包检测：跳号 → 显示“丢 1 帧”</text>
+  <rect x="730" y="220" width="264" height="78" rx="6" fill="#ffffff" stroke="#ead3b8"/>
+  <text x="742" y="242" font-size="12.5" fill="#222">渲染 1 Hz：三条折线 + 数字块</text>
+  <text x="742" y="262" font-size="11.5" fill="#444">CPU% / 内存% / 磁盘剩余 / 进程 Top3</text>
+  <text x="742" y="280" font-size="11.5" fill="#444">保留 60 s 窗口（60 点），环形覆盖</text>
+  <rect x="730" y="308" width="264" height="62" rx="6" fill="#ffffff" stroke="#ead3b8"/>
+  <text x="742" y="330" font-size="12.5" fill="#222">生命周期：前台才刷新</text>
+  <text x="742" y="350" font-size="11.5" fill="#444">onHide → 记录断点；onShow → 重连+拉快照</text>
+  <text x="742" y="368" font-size="11.5" fill="#444">首次连接后先读一次“历史快照”特征值</text>
+  <text x="730" y="392" font-size="11" fill="#7a7a7a">iOS：MTU 固定 185；Android：可 setBLEMTU(512)</text>
+  <text x="730" y="412" font-size="11" fill="#7a7a7a">Android 扫描需定位权限（6.0+ 系统要求）</text>
+
+  <!-- links -->
+  <line x1="316" y1="200" x2="372" y2="200" stroke="#2b6cb0" stroke-width="2.5"/>
+  <polygon points="372,200 362,195 362,205" fill="#2b6cb0"/>
+  <text x="318" y="188" font-size="11" fill="#2b6cb0">USB CDC</text>
+  <text x="318" y="216" font-size="10.5" fill="#2b6cb0">115200 8N1</text>
+
+  <line x1="662" y1="200" x2="714" y2="200" stroke="#c07a20" stroke-width="2.5"/>
+  <polygon points="714,200 704,195 704,205" fill="#c07a20"/>
+  <text x="664" y="188" font-size="11" fill="#c07a20">BLE notify</text>
+  <text x="664" y="216" font-size="10.5" fill="#c07a20">1 帧/s</text>
+
+  <!-- latency budget -->
+  <rect x="30" y="460" width="980" height="96" rx="8" fill="#ffffff" stroke="#ddd"/>
+  <text x="46" y="482" font-size="13" font-weight="bold" fill="#1a1a1a">端到端延迟预算（目标 &lt; 120 ms，实测预期 60~90 ms）</text>
+  <text x="46" y="506" font-size="11.5" fill="#333">采样 10~50 ms（psutil cpu_percent(interval=0.1) 有 100 ms 阻塞，用非阻塞两次调用差值）</text>
+  <text x="46" y="524" font-size="11.5" fill="#333">串口 96 B @115200 ≈ 8.3 ms　｜　板子转发 ≤ 3 ms　｜　BLE 连接间隔 15 ms × 1 次 ≈ 15~30 ms</text>
+  <text x="46" y="542" font-size="11.5" fill="#333">小程序 setData + Canvas 折线 ≤ 16 ms　→ 总计 60~90 ms，1 Hz 刷新留有 10 倍余量</text>
+</svg>

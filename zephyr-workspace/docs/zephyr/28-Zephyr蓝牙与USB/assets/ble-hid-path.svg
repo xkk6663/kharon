@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="'Microsoft YaHei','Noto Sans SC',sans-serif">
+  <rect width="1280" height="720" fill="#f6f8fb"/>
+  <circle cx="40" cy="40" r="2" fill="#cbd5e1"/><circle cx="80" cy="40" r="2" fill="#cbd5e1"/><circle cx="120" cy="40" r="2" fill="#cbd5e1"/>
+  <text x="64" y="62" font-size="28" font-weight="700" fill="#0f172a">BLE HID：一条触控手势怎么变成 PC 上的鼠标事件</text>
+  <text x="64" y="92" font-size="14" fill="#64748b">手机只负责产生 HID 语义，nRF52840 负责把它变成 USB HID 报告；中文是另一条 PC agent 通路</text>
+
+  <!-- phone -->
+  <rect x="64" y="138" width="260" height="260" rx="18" fill="#ffffff" stroke="#dbe4f0"/>
+  <rect x="64" y="138" width="260" height="44" rx="18" fill="#eff6ff"/>
+  <rect x="64" y="164" width="260" height="18" fill="#eff6ff"/>
+  <text x="86" y="167" font-size="15" font-weight="700" fill="#1d4ed8">Android App / WebView</text>
+  <text x="86" y="210" font-size="13" fill="#334155">触控板：单指位移 + 轻点</text>
+  <rect x="86" y="226" width="216" height="104" rx="12" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <path d="M112 278 h72" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="196" cy="278" r="9" fill="#2563eb"/>
+  <text x="86" y="357" font-size="13" fill="#334155">键盘：0x21 + usage</text>
+  <text x="86" y="380" font-size="13" fill="#334155">文本：ASCII 0x22 / 中文 type</text>
+
+  <!-- arrow BLE -->
+  <path d="M324 232 C374 232 380 200 430 200" fill="none" stroke="#2563eb" stroke-width="3"/>
+  <path d="M430 200 l-12 -6 v12 z" fill="#2563eb"/>
+  <text x="336" y="184" font-size="13" font-weight="700" fill="#2563eb">GATT CMD</text>
+  <text x="336" y="204" font-size="11" fill="#64748b">Write No Resp</text>
+
+  <!-- nRF -->
+  <rect x="430" y="138" width="330" height="260" rx="18" fill="#ffffff" stroke="#dbe4f0"/>
+  <rect x="430" y="138" width="330" height="44" rx="18" fill="#ecfdf5"/>
+  <rect x="430" y="164" width="330" height="18" fill="#ecfdf5"/>
+  <text x="452" y="167" font-size="15" font-weight="700" fill="#047857">nice!nano / sysmon_hid</text>
+  <rect x="452" y="202" width="286" height="46" rx="10" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="466" y="222" font-size="13" fill="#166534">0x20 / 0x21 / 0x22 解析</text>
+  <text x="466" y="239" font-size="11" fill="#64806f">buttons / dx / dy / wheel / usage</text>
+  <rect x="452" y="260" width="286" height="46" rx="10" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="466" y="280" font-size="13" fill="#166534">hid_q（16 深）</text>
+  <text x="466" y="297" font-size="11" fill="#64806f">BLE 回调不直接发 USB，交给 hid_thread</text>
+  <rect x="452" y="318" width="286" height="42" rx="10" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="466" y="344" font-size="13" fill="#166534">USB 复合设备：CDC + Keyboard + Mouse</text>
+
+  <!-- arrow USB -->
+  <path d="M760 232 C810 232 816 200 864 200" fill="none" stroke="#0891b2" stroke-width="3"/>
+  <path d="M864 200 l-12 -6 v12 z" fill="#0891b2"/>
+  <text x="770" y="184" font-size="13" font-weight="700" fill="#0891b2">USB HID</text>
+  <text x="770" y="204" font-size="11" fill="#64748b">IN 端点</text>
+
+  <!-- PC -->
+  <rect x="864" y="138" width="330" height="260" rx="18" fill="#ffffff" stroke="#dbe4f0"/>
+  <rect x="864" y="138" width="330" height="44" rx="18" fill="#fff7ed"/>
+  <rect x="864" y="164" width="330" height="18" fill="#fff7ed"/>
+  <text x="886" y="167" font-size="15" font-weight="700" fill="#c2410c">Windows PC</text>
+  <rect x="886" y="202" width="286" height="52" rx="10" fill="#fffaf2" stroke="#fed7aa"/>
+  <text x="900" y="224" font-size="13" fill="#9a3412">USB HID Keyboard / Mouse</text>
+  <text x="900" y="242" font-size="11" fill="#a16207">系统直接消费，不需要驱动</text>
+  <rect x="886" y="270" width="286" height="52" rx="10" fill="#fffaf2" stroke="#fed7aa"/>
+  <text x="900" y="292" font-size="13" fill="#9a3412">当前前台焦点输入框</text>
+  <text x="900" y="310" font-size="11" fill="#a16207">记事本 / 浏览器 / 聊天框</text>
+  <rect x="886" y="338" width="286" height="22" rx="8" fill="#fef3c7"/>
+  <text x="900" y="354" font-size="11" fill="#854d0e">没有焦点：HID 成功，但字没有落点</text>
+
+  <!-- Chinese path -->
+  <rect x="64" y="460" width="260" height="170" rx="16" fill="#ffffff" stroke="#fecaca"/>
+  <text x="86" y="490" font-size="15" font-weight="700" fill="#b91c1c">中文文本</text>
+  <text x="86" y="516" font-size="12" fill="#475569">UTF-8 切片：≤48 B / 16 字符</text>
+  <text x="86" y="538" font-size="12" fill="#475569">每段间隔 260 ms</text>
+  <text x="86" y="570" font-size="12" fill="#475569">PcCommandSigner 签名 JSON</text>
+  <text x="86" y="592" font-size="12" fill="#475569">固定开销 ~160 B，总包 ≤240 B</text>
+
+  <path d="M324 545 C390 545 380 545 446 545" fill="none" stroke="#dc2626" stroke-width="3"/>
+  <path d="M446 545 l-12 -6 v12 z" fill="#dc2626"/>
+  <text x="332" y="524" font-size="12" font-weight="700" fill="#dc2626">0x10 / 0x11 分片</text>
+
+  <rect x="446" y="460" width="300" height="170" rx="16" fill="#ffffff" stroke="#fecaca"/>
+  <text x="468" y="490" font-size="15" font-weight="700" fill="#b91c1c">BLE → CDC 转义</text>
+  <text x="468" y="518" font-size="12" fill="#475569">首包 0x10 + total + JSON</text>
+  <text x="468" y="540" font-size="12" fill="#475569">续包 0x11；收齐写 KCMD</text>
+  <text x="468" y="570" font-size="12" fill="#475569">pc_asm.json[250]</text>
+  <text x="468" y="592" font-size="12" fill="#475569">PC 回 KACK → 6e400005</text>
+
+  <path d="M746 545 C812 545 800 545 864 545" fill="none" stroke="#dc2626" stroke-width="3"/>
+  <path d="M864 545 l-12 -6 v12 z" fill="#dc2626"/>
+  <text x="754" y="524" font-size="12" font-weight="700" fill="#dc2626">USB CDC</text>
+
+  <rect x="864" y="460" width="330" height="170" rx="16" fill="#ffffff" stroke="#fecaca"/>
+  <text x="886" y="490" font-size="15" font-weight="700" fill="#b91c1c">PC agent</text>
+  <text x="886" y="518" font-size="12" fill="#475569">读 KCMD，校验 cmd_key</text>
+  <text x="886" y="540" font-size="12" fill="#475569">SendInput KEYEVENTF_UNICODE</text>
+  <text x="886" y="570" font-size="12" fill="#475569">逐段回 typed n chars</text>
+  <text x="886" y="592" font-size="12" fill="#475569">手机聚合 ACK：已输入 i/n</text>
+
+  <text x="64" y="686" font-size="12" fill="#94a3b8">关键边界：HID 只负责“按键/鼠标”；中文必须经过 PC agent 的 SendInput，且 PC 要有焦点输入框。</text>
+</svg>

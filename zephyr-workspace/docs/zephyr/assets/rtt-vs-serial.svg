@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="980" height="420" fill="#fbfcfe"/>
+
+  <text x="24" y="30" font-size="15" font-weight="600" fill="#0f172a">两条通路：串口走“引脚”，RTT 走“内存”</text>
+  <text x="24" y="52" font-size="12" fill="#64748b">同一块板、同一份打印，可见性的来源完全不同；RTT 不占引脚，但要求调试器能“读内存”</text>
+
+  <rect x="24" y="76" width="452" height="248" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="44" y="100" font-size="12" font-weight="600" fill="#1d4ed8">A · 串口路径（板上真实接线）</text>
+
+  <rect x="44" y="114" width="412" height="34" rx="7" fill="#eff6ff" stroke="#2563eb"/>
+  <text x="60" y="136" font-size="10.5" fill="#1e3a8a">固件：printk / shell 输出</text>
+  <path d="M250 148 L250 162" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <rect x="44" y="164" width="412" height="34" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="60" y="186" font-size="10.5" fill="#334155">USART1 · PA9 / PA10 @ 115200</text>
+  <path d="M250 198 L250 212" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <rect x="44" y="214" width="412" height="34" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="60" y="236" font-size="10.5" fill="#334155">探针 VCP → COMx</text>
+  <path d="M250 248 L250 262" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <rect x="44" y="264" width="412" height="34" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="60" y="286" font-size="10.5" fill="#334155">主机：串口终端 / pyserial</text>
+  <text x="44" y="316" font-size="9.5" fill="#94a3b8">占用 USART1 —— f411_modbus 上不能打日志就是这个原因</text>
+
+  <rect x="504" y="76" width="452" height="248" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="524" y="100" font-size="12" font-weight="600" fill="#047857">B · RTT 路径（不进引脚）</text>
+
+  <rect x="524" y="114" width="412" height="34" rx="7" fill="#ecfdf5" stroke="#059669"/>
+  <text x="540" y="136" font-size="10.5" fill="#065f46">固件：SEGGER_RTT_Write(通道, …)</text>
+  <path d="M730 148 L730 162" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <rect x="524" y="164" width="412" height="34" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="540" y="186" font-size="10.5" fill="#334155">RAM：控制块 + 环形缓冲 @ 0x20000000</text>
+  <path d="M730 198 L730 212" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <rect x="524" y="214" width="412" height="34" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="540" y="236" font-size="10.5" fill="#334155">DAPLink：读目标内存（跑着读 / 停核读）</text>
+  <path d="M730 248 L730 262" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <rect x="524" y="264" width="412" height="34" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="540" y="286" font-size="10.5" fill="#334155">主机：rtt_probe.py / pyocd rtt</text>
+  <text x="524" y="316" font-size="9.5" fill="#94a3b8">不占引脚 —— 代价是绑死“调试器能不能读到运行中的内存”</text>
+
+  <rect x="24" y="340" width="932" height="56" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="44" y="362" font-size="10.5" fill="#334155">共同点：都是“环形缓冲 + 读写指针”，满了两边都会丢新数据 —— RTT 不是“更快的串口”，是另一条独立通道。</text>
+  <text x="44" y="382" font-size="10.5" fill="#64748b">差别：串口会跟协议外设抢引脚；RTT 会跟“调试器是否停核”绑定。</text>
+</svg>

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620">
+  <style>
+    .t { font-family: 'Segoe UI','Microsoft YaHei',sans-serif; }
+    .m { font-family: Consolas,'Courier New',monospace; }
+  </style>
+  <rect width="1120" height="620" fill="#ffffff"/>
+  <text class="t" x="40" y="44" font-size="19" font-weight="700" fill="#111827">图 6 · 同一份固件怎么决定自己是 Host 还是 Target</text>
+  <text class="t" x="40" y="66" font-size="12" fill="#6b7280">三条输入按优先级裁决：Flash 的 ROLE 配置 &gt; 本地是否真有目标 MCU &gt; USB 是否真的被主机枚举</text>
+  <rect x="50" y="90" width="230" height="50" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+  <text class="t" x="64" y="112" font-size="12" font-weight="600" fill="#111827">上电 / 软复位</text>
+  <text class="m" x="64" y="130" font-size="9.5" fill="#4b5563">readResetReason() 先记一笔</text>
+  <rect x="50" y="170" width="230" height="74" rx="6" fill="#dbeafe" stroke="#93c5fd"/>
+  <text class="t" x="64" y="192" font-size="12" font-weight="600" fill="#1e3a8a">configDisk.init()</text>
+  <text class="m" x="64" y="210" font-size="9.5" fill="#1e40af">Flash 0xED000 双槽 + CRC 校验</text>
+  <text class="m" x="64" y="226" font-size="9.5" fill="#1e40af">校验失败回落到默认值</text>
+  <line x1="165" y1="142" x2="165" y2="166" stroke="#6b7280" stroke-width="1.4"/>
+  <polygon points="165,174 160,164 170,164" fill="#6b7280"/>
+  <line x1="280" y1="192" x2="308" y2="192" stroke="#6b7280" stroke-width="1.2"/>
+  <line x1="308" y1="109" x2="308" y2="241" stroke="#6b7280" stroke-width="1.2"/>
+  <polygon points="328,109 318,104 318,114" fill="#6b7280"/>
+  <polygon points="328,175 318,170 318,180" fill="#6b7280"/>
+  <polygon points="328,241 318,236 318,246" fill="#6b7280"/>
+  <rect x="330" y="84" width="310" height="50" rx="6" fill="#ede9fe" stroke="#c4b5fd"/>
+  <text class="m" x="344" y="105" font-size="11" fill="#4c1d95">ROLE = 1  HOST</text>
+  <text class="m" x="344" y="122" font-size="9.5" fill="#5b21b6">直接 hostMode=true，固定 PTX</text>
+  <rect x="330" y="150" width="310" height="50" rx="6" fill="#dcfce7" stroke="#86efac"/>
+  <text class="m" x="344" y="171" font-size="11" fill="#14532d">ROLE = 2  TARGET</text>
+  <text class="m" x="344" y="188" font-size="9.5" fill="#166534">固定 PRX，targetPeerSeen=true</text>
+  <rect x="330" y="216" width="310" height="50" rx="6" fill="#fff7ed" stroke="#fdba74"/>
+  <text class="m" x="344" y="237" font-size="11" fill="#92400e">ROLE = 0  AUTO</text>
+  <text class="m" x="344" y="254" font-size="9.5" fill="#92400e">派一条 0xfe 伪命令给 DAP worker</text>
+  <line x1="485" y1="266" x2="485" y2="298" stroke="#d97706" stroke-width="1.4"/>
+  <polygon points="485,306 480,296 490,296" fill="#d97706"/>
+  <rect x="330" y="306" width="360" height="94" rx="6" fill="#fffbeb" stroke="#fcd34d"/>
+  <text class="t" x="344" y="326" font-size="12" font-weight="600" fill="#92400e">detectLocalSwdTarget()</text>
+  <text class="m" x="344" y="344" font-size="9.5" fill="#78350f">1 DAP_Connect(2) 切 SWD</text>
+  <text class="m" x="344" y="360" font-size="9.5" fill="#78350f">2 SWJ_Clock 压到 100kHz</text>
+  <text class="m" x="344" y="376" font-size="9.5" fill="#78350f">3 line reset + JTAG-to-SWD 序列</text>
+  <text class="m" x="344" y="392" font-size="9.5" fill="#78350f">4 读 DP IDCODE，判 != 0xFFFFFFFF</text>
+  <line x1="690" y1="352" x2="742" y2="352" stroke="#6b7280" stroke-width="1.2"/>
+  <polygon points="752,352 742,347 742,357" fill="#6b7280"/>
+  <rect x="752" y="322" width="130" height="52" rx="6" fill="#ffffff" stroke="#6b7280"/>
+  <text class="t" x="762" y="344" font-size="11" font-weight="600" fill="#111827">IDCODE 有效</text>
+  <text class="m" x="762" y="362" font-size="9" fill="#4b5563">id != 0 且 bit0=1</text>
+  <line x1="882" y1="340" x2="914" y2="340" stroke="#059669" stroke-width="1.4"/>
+  <polygon points="924,340 914,335 914,345" fill="#059669"/>
+  <text class="m" x="890" y="330" font-size="9" fill="#047857">是</text>
+  <rect x="924" y="312" width="170" height="52" rx="6" fill="#dcfce7" stroke="#059669"/>
+  <text class="t" x="936" y="334" font-size="11.5" font-weight="600" fill="#065f46">TARGET · PRX</text>
+  <text class="m" x="936" y="352" font-size="9" fill="#166534">有目标就当下手</text>
+  <line x1="812" y1="374" x2="812" y2="406" stroke="#b45309" stroke-width="1.4"/>
+  <polygon points="812,414 807,404 817,404" fill="#b45309"/>
+  <text class="m" x="822" y="394" font-size="9" fill="#92400e">否</text>
+  <rect x="752" y="414" width="130" height="52" rx="6" fill="#ffffff" stroke="#6b7280"/>
+  <text class="t" x="762" y="436" font-size="11" font-weight="600" fill="#111827">USB mounted</text>
+  <text class="m" x="762" y="454" font-size="9" fill="#4b5563">不是 VBUS</text>
+  <line x1="882" y1="432" x2="914" y2="432" stroke="#059669" stroke-width="1.4"/>
+  <polygon points="924,432 914,427 914,437" fill="#059669"/>
+  <text class="m" x="890" y="422" font-size="9" fill="#047857">是</text>
+  <rect x="924" y="406" width="170" height="52" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+  <text class="t" x="936" y="428" font-size="11.5" font-weight="600" fill="#1e3a8a">HOST · PTX</text>
+  <text class="m" x="936" y="446" font-size="9" fill="#1e40af">插电脑就当发起方</text>
+  <line x1="812" y1="466" x2="812" y2="492" stroke="#6b7280" stroke-width="1.4"/>
+  <polygon points="812,500 807,490 817,490" fill="#6b7280"/>
+  <text class="m" x="822" y="484" font-size="9" fill="#4b5563">否</text>
+  <rect x="722" y="500" width="250" height="50" rx="6" fill="#f9fafb" stroke="#9ca3af"/>
+  <text class="t" x="734" y="521" font-size="11" font-weight="600" fill="#111827">PRX 待机，等对端 HELLO</text>
+  <text class="m" x="734" y="539" font-size="9" fill="#4b5563">两块都没接电脑时就是这种状态</text>
+  <rect x="50" y="306" width="250" height="248" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text class="t" x="64" y="328" font-size="12" font-weight="600" fill="#111827">运行期还会再平衡</text>
+  <text class="m" x="64" y="350" font-size="9.5" fill="#374151">USB 拔出超 2s → 回落 PRX</text>
+  <text class="m" x="64" y="368" font-size="9.5" fill="#374151">目标板插 USB → localMode</text>
+  <text class="m" x="64" y="386" font-size="9.5" fill="#374151">有线直通时射频整体让位</text>
+  <text class="m" x="64" y="404" font-size="9.5" fill="#374151">localLease 空闲 1s → 交还 PTX</text>
+  <text class="m" x="64" y="422" font-size="9.5" fill="#374151">充电器只拉 VBUS，不夺权</text>
+  <text class="m" x="64" y="446" font-size="9.5" fill="#9ca3af">角色切换会重生成 session</text>
+  <text class="m" x="64" y="464" font-size="9.5" fill="#9ca3af">并 epoch++ 清空旧请求</text>
+  <text class="m" x="64" y="494" font-size="9.5" fill="#b45309">固件里 BoardIdentity 的</text>
+  <text class="m" x="64" y="510" font-size="9.5" fill="#b45309">按板卡 ID 绑定已退化为</text>
+  <text class="m" x="64" y="526" font-size="9.5" fill="#b45309">恒返回 AutoRole 的死代码</text>
+  <text class="m" x="40" y="580" font-size="10.5" fill="#374151">关键点：整个探测只读 SWD —— 不写内存、不 halt、不复位，所以不会打断正在跑的目标程序</text>
+  <text class="m" x="40" y="600" font-size="10.5" fill="#374151">另一个坑：判断"插了电脑"看 TinyUSBDevice.mounted() 而不是 VBUS，因为充电器和纯供电线也会拉高 VBUS</text>
+</svg>

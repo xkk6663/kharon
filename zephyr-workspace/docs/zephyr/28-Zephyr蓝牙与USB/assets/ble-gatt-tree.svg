@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" font-family="'Microsoft YaHei','Noto Sans SC',sans-serif">
+  <rect width="1200" height="620" fill="#f8fafc"/>
+  <text x="56" y="58" font-size="27" font-weight="700" fill="#0f172a">GATT 是棵树，属性表下标才是代码里的“地址”</text>
+  <text x="56" y="88" font-size="13" fill="#64748b">sysmon_bridge 的真实服务表：一个 Service + 4 个 Characteristic + 1 个 CCC</text>
+
+  <!-- tree -->
+  <rect x="56" y="126" width="500" height="430" rx="16" fill="#ffffff" stroke="#dbe4f0"/>
+  <text x="78" y="156" font-size="14" font-weight="700" fill="#1e293b">手机看到的层级</text>
+
+  <rect x="78" y="176" width="456" height="54" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="96" y="198" font-size="12" font-weight="700" fill="#1d4ed8">Service 0x6e400001</text>
+  <text x="96" y="217" font-size="10" fill="#64748b">Primary Service Declaration（attrs[0]）</text>
+
+  <line x1="110" y1="230" x2="110" y2="248" stroke="#94a3b8"/>
+  <rect x="120" y="248" width="414" height="54" rx="10" fill="#ecfdf5" stroke="#bbf7d0"/>
+  <text x="138" y="270" font-size="12" font-weight="700" fill="#047857">TX 0x6e400003 — Notify</text>
+  <text x="138" y="289" font-size="10" fill="#64748b">声明 attrs[1] / 值 attrs[2] / CCC attrs[3]</text>
+
+  <line x1="110" y1="302" x2="110" y2="320" stroke="#94a3b8"/>
+  <rect x="120" y="320" width="414" height="54" rx="10" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="138" y="342" font-size="12" font-weight="700" fill="#047857">CMD 0x6e400002 — Write Without Response</text>
+  <text x="138" y="361" font-size="10" fill="#64748b">声明 attrs[4] / 值 attrs[5]</text>
+
+  <line x1="110" y1="374" x2="110" y2="392" stroke="#94a3b8"/>
+  <rect x="120" y="392" width="414" height="54" rx="10" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="138" y="414" font-size="12" font-weight="700" fill="#047857">SNAP 0x6e400004 — Read</text>
+  <text x="138" y="433" font-size="10" fill="#64748b">声明 attrs[6] / 值 attrs[7]</text>
+
+  <line x1="110" y1="446" x2="110" y2="464" stroke="#94a3b8"/>
+  <rect x="120" y="464" width="414" height="54" rx="10" fill="#fff7ed" stroke="#fed7aa"/>
+  <text x="138" y="486" font-size="12" font-weight="700" fill="#c2410c">ACK 0x6e400005 — Notify</text>
+  <text x="138" y="505" font-size="10" fill="#64748b">声明 attrs[8] / 值 attrs[9] / CCC attrs[10]</text>
+
+  <!-- code block -->
+  <rect x="586" y="126" width="558" height="430" rx="16" fill="#0f172a"/>
+  <text x="608" y="156" font-size="12" fill="#93c5fd">/* 最关键的 10 行：值属性的下标 */</text>
+  <text x="608" y="184" font-size="12" fill="#e2e8f0">BT_GATT_SERVICE_DEFINE(sysmon_svc,</text>
+  <text x="608" y="208" font-size="12" fill="#fbbf24">    BT_GATT_PRIMARY_SERVICE(…),        /* 0 */</text>
+  <text x="608" y="232" font-size="12" fill="#e2e8f0">    BT_GATT_CHARACTERISTIC(TX, …),     /* 1 声明 */</text>
+  <text x="608" y="256" font-size="12" fill="#fbbf24">    /* 2 值 —— notify 必须指向这里 */</text>
+  <text x="608" y="280" font-size="12" fill="#e2e8f0">    BT_GATT_CCC(tx_ccc_changed, …),    /* 3 */</text>
+  <text x="608" y="304" font-size="12" fill="#e2e8f0">    BT_GATT_CHARACTERISTIC(CMD, …),    /* 4/5 */</text>
+  <text x="608" y="328" font-size="12" fill="#e2e8f0">    BT_GATT_CHARACTERISTIC(SNAP, …),   /* 6/7 */</text>
+  <text x="608" y="352" font-size="12" fill="#e2e8f0">    BT_GATT_CHARACTERISTIC(ACK, …),    /* 8/9 */</text>
+  <text x="608" y="376" font-size="12" fill="#e2e8f0">    BT_GATT_CCC(ack_ccc_changed, …)    /* 10 */</text>
+  <text x="608" y="400" font-size="12" fill="#e2e8f0">);</text>
+  <text x="608" y="440" font-size="12" fill="#93c5fd">bt_gatt_notify(NULL, &amp;sysmon_svc.attrs[2], …);</text>
+  <text x="608" y="464" font-size="12" fill="#fca5a5">/* 写成 attrs[1] 不会报错，但发的是声明字节 */</text>
+  <text x="608" y="504" font-size="11" fill="#94a3b8">规律：每个 CHARACTERISTIC 占 2 个下标；</text>
+  <text x="608" y="524" font-size="11" fill="#94a3b8">每个 CCC 再占 1 个，后面的全部后移。</text>
+
+  <text x="56" y="592" font-size="12" fill="#94a3b8">实测 MTU 247：一次 Notify 可带 244 B；96 B 帧单片发完，不需要 6 片。</text>
+</svg>

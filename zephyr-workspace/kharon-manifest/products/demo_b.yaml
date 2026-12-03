@@ -1,0 +1,102 @@
+# projects/demo_b.yaml —— 由 `elab adapt` 确定性生成，请勿手改
+# generated-by: elab adapt   ← 机器生成标记；删掉此行即视为人工接管，elab 将不再覆盖
+#
+# 生成依据见文末 provenance 段（逐条记「结论 ← 哪个文件的什么内容」）。
+# 本文件不含时间戳：同一工程重复生成必得同样内容，便于 --check 与 CI 守卫比对。
+# 要改芯片参数请改 chips/*.yaml；要改工程请改工程本身，本文件只管「怎么接进来」。
+
+name: demo_b
+root: ${ELAB_ROOT}/fixtures/demo_b
+chip: acme/acme1
+archetype: B
+
+build:
+  kind: cmake
+  source: ${root}/CMakeLists.txt
+  work_dir: ${ELAB_ROOT}/.work/demo_b
+  generator: Ninja
+  toolchain_file:  ${ELAB_ROOT}/toolchains/gcc.cmake
+  project_include: ${ELAB_ROOT}/toolchains/inject.cmake
+  linker_script:   ${root}/acme_b.ld
+  build_type: Debug
+  project_name: DEMO_B
+
+artifacts:
+  elf: ${work_dir}/DEMO_B.elf
+  hex: ${work_dir}/DEMO_B.hex
+  bin: ${work_dir}/DEMO_B.bin
+  map: ${work_dir}/DEMO_B.map
+
+debug:
+  probe: stlink
+  gdb_script: ${ELAB_ROOT}/toolchains/gdb/break_main.gdb
+
+guard:
+  untouched: true
+  snapshot: true
+  snapshot_root: ${root}
+
+# ── 串口闭环判据（docs/技术方案_闭环驾驶舱.md §16）───────────────
+serial:
+  baud: 115200          # 来源：生成器模板 RealBaudRate（见 provenance.baud）
+  port: auto        # 自动选口：会跳过蓝牙虚拟口（本机 COM3-8 均为 BthModem）
+
+# ★ 未生成 monitor.close_on —— 探测**没有**在工程源码里同时找到「__io_putchar 的定义」
+#   与「printf 调用」，固件大概率无输出，判据必然不命中。
+#   要启用闭环需在工程里补两处（属「业务代码」，建议写进 WorkBench 的 user code
+#   区块，重新生成代码不会丢）：
+#     ① 定义 __io_putchar —— 注意 syscalls.c 只做了 weak 声明、**没有定义**；
+#        只有声明时 printf 的 _write() 会调到地址 0（跳飞）。
+#     ② 在 main.c 的 user code 区块里打印关键字。
+#   在此之前，monitor 步骤判为 inconclusive（不是 failed）—— 见 §16.1。
+#
+# monitor:
+#   close_on:
+#     - { kind: regex, pattern: "^\\[(boot|alive)\\]", within_s: 10 }
+#   fail_on:
+#     - { kind: regex, pattern: "HardFault|Hard Fault|assert|PANIC" }
+#   idle_timeout_s: 30
+
+# ── 证据链 ───────────────────────────────────────────────────────
+provenance:
+  vendor:
+    value: "acme（acme_cmake）"
+    level: E4          # 结构约定
+    evidence: "CMakeLists.txt: add_subdirectory(cmake/acme_cmake)"
+  archetype:
+    value: "B"
+    level: E4          # 结构约定
+    evidence: "CMakeLists.txt: include("cmake/acme_b_toolchain.cmake")（行内挂自带工具链，接管后仍会执行）"
+  project_name:
+    value: "DEMO_B"
+    level: E1          # 编译事实
+    evidence: "CMakeLists.txt: project(DEMO_B)"
+  toolchain_cmake:
+    value: "cmake/acme_b_toolchain.cmake"
+    level: E4          # 结构约定
+    evidence: "CMakeLists.txt: include("cmake/acme_b_toolchain.cmake")"
+  linker_script:
+    value: "acme_b.ld"
+    level: E3          # 链接事实
+    evidence: "工具链文件: -T acme_b.ld"
+  compile_flags:
+    value: "-mcpu=cortex-m4 -mfloat-abi=soft"
+    level: E1          # 编译事实
+    evidence: "工具链文件: TARGET_FLAGS"
+  chip_macro:
+    value: "ACME1_V1"
+    level: E1          # 编译事实
+    evidence: "cmake/acme_cmake/CMakeLists.txt: ACME_SYMS → ACME1_V1"
+  chip:
+    value: "acme/acme1"
+    level: E1          # 编译事实
+    evidence: "编译宏 ACME1_V1 == 适配包芯片 acme/acme1:part"
+  memory:
+    value: "FLASH=0x10000 RAM=0x4000"
+    level: E3          # 链接事实
+    evidence: "acme_b.ld MEMORY 段"
+  baud:
+    value: "115200（模板实测 115200）"
+    level: E5          # 生成器模板文件（可能过期）
+    evidence: "demo.atwp: RealBaudRate=115200"
+  confidence: "high"

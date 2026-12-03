@@ -1,0 +1,66 @@
+# projects/kharon/kharon_lcd.yaml
+# 1.69" 240x280 IPS（ST7789V + CST816S 触摸）+ LVGL + IO8 八颗 WS2812 + IO48 单颗 RGB
+# 板级真相：esp32s3_korvo（esp32s3 / procpu，USB-Serial-JTAG console，COM12）
+
+name: kharon_lcd
+root: ${ZEPHYR_ROOT}/applications/esp32s3/kharon_lcd
+pack: zephyr/framework
+chip: esp32s3_korvo
+archetype: zephyr
+provider: zephyr/west@>=1 <2
+
+build:
+  kind: cmake
+  source: ${root}/CMakeLists.txt
+  work_dir: ${ZEPHYR_ROOT}/build/esp32s3/kharon_lcd/default
+
+# sysbuild 构建时 app 域的产物在 <work_dir>/<app_name>/zephyr/ 下
+# （顶层是 sysbuild 超级构建，mcuboot 域在 <work_dir>/mcuboot/）。
+# signed.bin 由 mcuboot 的 POST_BUILD 自动签出（west flash 烧的就是它）；
+# sysbuild 不产出 hex，这里不声明（声明了就会"产物缺失"告警）。
+artifacts:
+  elf: ${work_dir}/kharon_lcd/zephyr/zephyr.elf
+  bin: ${work_dir}/kharon_lcd/zephyr/zephyr.bin
+  signed_bin: ${work_dir}/kharon_lcd/zephyr/zephyr.signed.bin
+  map: ${work_dir}/kharon_lcd/zephyr/zephyr.map
+
+# 项目工具：驾驶舱「工具」页会按这里渲染按钮。
+# 协议与 s3_wifi_portal 一致（POST /ota、POST /api/ota/reboot）。
+# 默认值对齐现有开发板（10.115.126.238 / s3portal123），换板只改 env。
+tools:
+  ota_status:
+    label: OTA 槽位
+    cwd: ${root}
+    cmd: ["${host:tools.west_python.path}", "${root}/tools/ota_push.py", "status"]
+    env:
+      KHARON_OTA_HOST: "10.115.126.238"
+      KHARON_OTA_KEY: "s3portal123"
+    timeout_s: 20
+  ota_push:
+    label: OTA 推包
+    cwd: ${root}
+    cmd:
+      - "${host:tools.west_python.path}"
+      - "${root}/tools/ota_push.py"
+      - "push"
+      - "${work_dir}/kharon_lcd/zephyr/zephyr.signed.bin"
+      - "--reboot"
+    env:
+      KHARON_OTA_HOST: "10.115.126.238"
+      KHARON_OTA_KEY: "s3portal123"
+    # 局域网上传 2~4 MiB + 设备端写槽，给足 15 分钟
+    timeout_s: 900
+
+serial:
+  port: auto
+  baud: 115200
+
+monitor:
+  # 启动横幅：main.c 打 "kharon_lcd + s3_wifi_portal booting (v%d)"，
+  # 配网页起来后再打 "portal ready"。看得见就收口，不看就继续等。
+  close_on:
+    - "s3_wifi_portal booting"
+    - "portal ready"
+  fail_on:
+    - { kind: regex, pattern: "FATAL ERROR|ASSERTION FAIL|Unhandled kernel exception" }
+  idle_timeout_s: 30

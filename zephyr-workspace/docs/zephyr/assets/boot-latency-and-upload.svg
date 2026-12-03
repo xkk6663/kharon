@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="330" viewBox="0 0 860 330">
+  <rect width="860" height="330" fill="#fbfcfe"/>
+  <text x="40" y="36" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="15" font-weight="600" fill="#0f172a">这轮把两个“每次都要等”的常数压下去了</text>
+  <text x="40" y="58" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="12" fill="#64748b">左：复位到应用的启动延迟（MCUboot 日志时间戳实测）。右：75 KB 镜像走 serial recovery 的墙钟时间。</text>
+
+  <rect x="40" y="74" width="380" height="196" rx="9" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="60" y="100" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="11" font-weight="600" fill="#0f172a">启动延迟：6.0 s → 1.0 s</text>
+
+  <text x="60" y="140" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#475569">WAIT=6000</text>
+  <rect x="110" y="128" width="220" height="16" rx="3" fill="#f59e0b"/>
+  <text x="338" y="140" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#b45309">6.0 s</text>
+
+  <text x="60" y="180" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#475569">WAIT=1000</text>
+  <rect x="110" y="168" width="37" height="16" rx="3" fill="#2563eb"/>
+  <text x="155" y="180" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#1d4ed8">1.0 s</text>
+
+  <text x="60" y="220" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#475569">只有 GPIO</text>
+  <rect x="110" y="208" width="4" height="16" rx="2" fill="#059669"/>
+  <text x="122" y="220" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#047857">≈0（按键才进，未实测）</text>
+
+  <text x="60" y="252" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">判据不是秒表：MCUboot 自己的 [0:0:1.0] 时间戳</text>
+
+  <rect x="440" y="74" width="380" height="196" rx="9" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="460" y="100" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="11" font-weight="600" fill="#0f172a">上传 75 KB：27.0 s → 15.0 s</text>
+
+  <text x="452" y="140" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#475569">base64</text>
+  <rect x="500" y="128" width="180" height="16" rx="3" fill="#f59e0b"/>
+  <text x="688" y="140" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#b45309">27.0 s / 2.7 KB/s</text>
+
+  <text x="452" y="180" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#475569">raw</text>
+  <rect x="500" y="168" width="100" height="16" rx="3" fill="#2563eb"/>
+  <text x="608" y="180" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#1d4ed8">15.0 s / 5.0 KB/s</text>
+
+  <text x="452" y="220" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#475569">上限</text>
+  <rect x="500" y="208" width="180" height="16" rx="3" fill="#e2e8f0"/>
+  <text x="688" y="220" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">≈11.5 KB/s</text>
+
+  <text x="460" y="252" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">瓶颈是每片一次往返 + 边收边擦，不是波特率</text>
+
+  <text x="40" y="306" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="9" fill="#94a3b8">两组数字来自同一块板、同一根 DAP-Link 的 VCP；右图对比的是同一份 75,072 B 镜像。</text>
+</svg>

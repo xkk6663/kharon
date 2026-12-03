@@ -1,0 +1,29 @@
+﻿# sysmon.yml —— 精简平台清单：只给 nRF52840（nice!nano）产品线需要的模块
+#
+# 背景（2026-12-03）：应用、板级、公共层、文档都并进根仓 kharon，manifest 也并进根仓。
+# 这份清单只筛平台模块，不再列项目仓。
+#
+# 用法（模板，未做全新工作区实测）：
+#   git clone https://github.com/xkk6663/kharon.git kharon
+#   cd kharon/zephyr-workspace && west init -l kharon-manifest && west update
+#
+# 效果：zephyr + Nordic/加密/日志相关模块，不拉 STM32/ESP 的 HAL。
+#       allowlist 从本工作区 `zephyr_modules.txt` 与 sysmon 构建实际引用反推。
+
+manifest:
+  version: "0.13"
+
+  self:
+    path: kharon-manifest
+
+  projects:
+    - name: zephyr
+      url: https://github.com/zephyrproject-rtos/zephyr
+      revision: 25851fa15cdc2dc9c395807bce97fa81c46c10ee
+      import:
+        name-allowlist:
+          - hal_nordic
+          - cmsis_6
+          - mbedtls
+          - segger
+          - picolibc

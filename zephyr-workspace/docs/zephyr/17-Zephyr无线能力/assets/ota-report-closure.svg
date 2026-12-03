@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+    </marker>
+    <marker id="a2r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="600" fill="#f8fafc"/>
+  <text x="30" y="40" font-size="20" font-weight="700" fill="#0f172a">上报闭环：ok 不是“写完了”，而是“重启后真的是新版本”</text>
+  <text x="30" y="66" font-size="11" fill="#64748b">旧实现：arm 后立刻报 ok；坏包被拒绝后设备跑回旧版，云端仍记成功。新实现：先落待确认版本，重启后比对。</text>
+
+  <!-- success lane -->
+  <rect x="28" y="96" width="944" height="214" rx="12" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.5"/>
+  <text x="48" y="124" font-size="14" font-weight="700" fill="#047857">正常包：boot confirmed</text>
+
+  <rect x="48" y="142" width="128" height="68" rx="8" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="60" y="166" font-size="11" font-weight="600" fill="#047857">下载 + 校验</text>
+  <text x="60" y="184" font-size="10" fill="#475569">SHA / 回读通过</text>
+
+  <path d="M176 176 L204 176" stroke="#64748b" stroke-width="1.6" marker-end="url(#a2)"/>
+
+  <rect x="204" y="142" width="146" height="68" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="216" y="164" font-size="11" font-weight="600" fill="#92400e">arm + 落 NVS</text>
+  <text x="216" y="182" font-size="10" fill="#475569">s3rp/v = 196</text>
+  <text x="216" y="198" font-size="10" fill="#94a3b8">不再立即 hub_report()</text>
+
+  <path d="M350 176 L378 176" stroke="#64748b" stroke-width="1.6" marker-end="url(#a2)"/>
+
+  <rect x="378" y="142" width="118" height="68" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="390" y="166" font-size="11" font-weight="600" fill="#1d4ed8">重启</text>
+  <text x="390" y="184" font-size="10" fill="#475569">MCUboot 搬移</text>
+
+  <path d="M496 176 L524 176" stroke="#64748b" stroke-width="1.6" marker-end="url(#a2)"/>
+
+  <rect x="524" y="142" width="132" height="68" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="536" y="166" font-size="11" font-weight="600" fill="#1d4ed8">启动 v196</text>
+  <text x="536" y="184" font-size="10" fill="#475569">实际运行版本</text>
+
+  <path d="M656 176 L684 176" stroke="#64748b" stroke-width="1.6" marker-end="url(#a2)"/>
+
+  <rect x="684" y="142" width="150" height="68" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="696" y="164" font-size="11" font-weight="600" fill="#92400e">首次云循环比对</text>
+  <text x="696" y="182" font-size="10" fill="#475569">running == 196 ?</text>
+
+  <path d="M834 176 L862 176" stroke="#047857" stroke-width="1.8" marker-end="url(#a2)"/>
+
+  <rect x="862" y="142" width="90" height="68" rx="8" fill="#ecfdf5" stroke="#34d399"/>
+  <text x="874" y="166" font-size="11" font-weight="700" fill="#047857">report ok</text>
+  <text x="874" y="184" font-size="9.5" fill="#475569">boot confirmed</text>
+
+  <text x="48" y="240" font-size="11" fill="#475569">发送成功 → settings_delete("s3rp/v") → 下一轮不再重复上报；若网络未起，键保留，下个周期重试。</text>
+  <text x="48" y="262" font-size="11" fill="#94a3b8">reports 表：{"ver":196,"result":"ok","note":"boot confirmed"}；shadow 同步变为 196。</text>
+
+  <!-- bad lane -->
+  <rect x="28" y="328" width="944" height="214" rx="12" fill="#ffffff" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="48" y="356" font-size="14" font-weight="700" fill="#b91c1c">坏包：boot rejected</text>
+
+  <rect x="48" y="374" width="128" height="68" rx="8" fill="#fff1f2" stroke="#fecaca"/>
+  <text x="60" y="398" font-size="11" font-weight="600" fill="#b91c1c">截断包 / 坏 TLV</text>
+  <text x="60" y="416" font-size="10" fill="#475569">App 层 SHA 仍可能过</text>
+
+  <path d="M176 408 L204 408" stroke="#dc2626" stroke-width="1.6" marker-end="url(#a2r)"/>
+
+  <rect x="204" y="374" width="146" height="68" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="216" y="396" font-size="11" font-weight="600" fill="#92400e">arm + 落 NVS</text>
+  <text x="216" y="414" font-size="10" fill="#475569">s3rp/v = 195</text>
+  <text x="216" y="430" font-size="10" fill="#94a3b8">仍然不上报 ok</text>
+
+  <path d="M350 408 L378 408" stroke="#dc2626" stroke-width="1.6" marker-end="url(#a2r)"/>
+
+  <rect x="378" y="374" width="118" height="68" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="390" y="398" font-size="11" font-weight="600" fill="#1d4ed8">重启</text>
+  <text x="390" y="416" font-size="10" fill="#475569">进入 MCUboot</text>
+
+  <path d="M496 408 L524 408" stroke="#dc2626" stroke-width="1.6" marker-end="url(#a2r)"/>
+
+  <rect x="524" y="374" width="132" height="68" rx="8" fill="#fff1f2" stroke="#fecaca"/>
+  <text x="536" y="396" font-size="11" font-weight="600" fill="#b91c1c">MCUboot 拒绝</text>
+  <text x="536" y="414" font-size="10" fill="#475569">签名 / 长度不符</text>
+
+  <path d="M656 408 L684 408" stroke="#dc2626" stroke-width="1.6" marker-end="url(#a2r)"/>
+
+  <rect x="684" y="374" width="150" height="68" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="696" y="396" font-size="11" font-weight="600" fill="#92400e">仍启动旧版 194</text>
+  <text x="696" y="414" font-size="10" fill="#475569">running != 195</text>
+
+  <path d="M834 408 L862 408" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#a2r)"/>
+
+  <rect x="862" y="374" width="90" height="68" rx="8" fill="#fef2f2" stroke="#f87171"/>
+  <text x="874" y="398" font-size="11" font-weight="700" fill="#b91c1c">report fail</text>
+  <text x="872" y="416" font-size="8.5" fill="#475569">boot rejected</text>
+
+  <text x="48" y="474" font-size="11" fill="#475569">reports 表只出现一条：{"ver":195,"result":"fail","note":"boot rejected: running v194 expected v195"}；没有 195 ok。</text>
+  <text x="48" y="496" font-size="11" fill="#94a3b8">设备不会“刷死”：坏包被 bootloader 挡在 slot1，旧版本继续跑；代价只是这次升级失败，需要重新发正确包。</text>
+
+  <!-- key -->
+  <rect x="28" y="558" width="944" height="28" rx="6" fill="#0f172a"/>
+  <text x="44" y="577" font-size="10.5" fill="#e2e8f0">判据只有一条：running_version == 待确认版本。相等才 ok；不等就 fail，并把两边版本写进 note。</text>
+</svg>

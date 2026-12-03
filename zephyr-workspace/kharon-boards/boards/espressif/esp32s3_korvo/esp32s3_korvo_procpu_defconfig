@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+
+# ESP32-S3 N16R8：16 MB flash（旧值默认 2 MB，esptool 头里写错会按 2 MB 分区表烧）
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+# 注意：N16R8 是 quad flash + octal PSRAM，两条线模式独立，
+# CONFIG_ESPTOOLPY_OCT_FLASH 必须保持关闭（见 soc/espressif/common/Kconfig.esptool:6-14）。
+
+CONFIG_CONSOLE=y
+CONFIG_SERIAL=y
+CONFIG_UART_CONSOLE=y
+CONFIG_GPIO=y
+CONFIG_CLOCK_CONTROL=y
+
+# ESP32 的中断分配器（intc_esp32.c）用 k_malloc，所以要给内核堆
+CONFIG_HEAP_MEM_POOL_SIZE=4096

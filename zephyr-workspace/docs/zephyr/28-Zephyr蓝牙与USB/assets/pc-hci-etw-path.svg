@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" font-family="'Microsoft YaHei','Noto Sans SC',sans-serif">
+  <rect width="1200" height="520" fill="#f7f9fc"/>
+  <text x="56" y="56" font-size="28" font-weight="700" fill="#0f172a">电脑蓝牙能抓什么？</text>
+  <text x="56" y="86" font-size="14" fill="#64748b">能抓电脑自己这条 HCI 链路；不能抓手机 ↔ 板子的原始空口</text>
+
+  <!-- PC side -->
+  <rect x="56" y="116" width="620" height="300" rx="16" fill="#ffffff" stroke="#bfdbfe"/>
+  <rect x="56" y="116" width="620" height="40" rx="16" fill="#eff6ff"/>
+  <rect x="56" y="140" width="620" height="16" fill="#eff6ff"/>
+  <text x="78" y="142" font-size="15" font-weight="700" fill="#1d4ed8">电脑侧：PC 作为 BLE Central</text>
+
+  <rect x="78" y="176" width="150" height="54" rx="9" fill="#dbeafe"/>
+  <text x="94" y="198" font-size="13" font-weight="700" fill="#1e40af">MediaTek USB</text>
+  <text x="94" y="218" font-size="11" fill="#1e40af">VID_13D3 / PID_3579</text>
+
+  <rect x="78" y="262" width="150" height="54" rx="9" fill="#dbeafe"/>
+  <text x="94" y="284" font-size="13" font-weight="700" fill="#1e40af">Windows BTHPORT</text>
+  <text x="94" y="304" font-size="11" fill="#1e40af">ETW Provider</text>
+
+  <rect x="286" y="176" width="170" height="54" rx="9" fill="#fef3c7"/>
+  <text x="302" y="198" font-size="13" font-weight="700" fill="#92400e">HCI Command</text>
+  <text x="302" y="218" font-size="11" fill="#92400e">Event + ACL Data</text>
+
+  <rect x="286" y="262" width="170" height="54" rx="9" fill="#fef3c7"/>
+  <text x="302" y="284" font-size="13" font-weight="700" fill="#92400e">48 个 ACL</text>
+  <text x="302" y="304" font-size="11" fill="#92400e">L2CAP → ATT</text>
+
+  <rect x="514" y="176" width="140" height="54" rx="9" fill="#dcfce7"/>
+  <text x="530" y="198" font-size="13" font-weight="700" fill="#166534">bth_port.etl</text>
+  <text x="530" y="218" font-size="11" fill="#166534">tracerpt → XML</text>
+
+  <rect x="514" y="262" width="140" height="54" rx="9" fill="#dcfce7"/>
+  <text x="530" y="284" font-size="13" font-weight="700" fill="#166534">HCI H4 pcap</text>
+  <text x="530" y="304" font-size="11" fill="#166534">490 包 / 12.9 KB</text>
+
+  <rect x="78" y="346" width="576" height="44" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="96" y="372" font-size="12" fill="#475569">Wireshark：Scan Response → Connect Complete → Exchange MTU 247 → Read SNAP 96 B</text>
+
+  <!-- arrows PC -->
+  <path d="M228 203 L286 203" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M228 289 L286 289" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M456 203 L514 203" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M456 289 L514 289" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M584 316 L584 346" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- boundary -->
+  <line x1="700" y1="116" x2="700" y2="416" stroke="#e2e8f0" stroke-width="2"/>
+
+  <!-- Air side -->
+  <rect x="724" y="116" width="420" height="300" rx="16" fill="#fff7ed" stroke="#fed7aa"/>
+  <rect x="724" y="116" width="420" height="40" rx="16" fill="#ffedd5"/>
+  <rect x="724" y="140" width="420" height="16" fill="#ffedd5"/>
+  <text x="746" y="142" font-size="15" font-weight="700" fill="#c2410c">空口侧：手机 ↔ 板子</text>
+
+  <rect x="752" y="180" width="120" height="48" rx="8" fill="#ffffff" stroke="#fdba74"/>
+  <text x="774" y="210" font-size="13" font-weight="700" fill="#9a3412">Android 手机</text>
+
+  <rect x="1000" y="180" width="120" height="48" rx="8" fill="#ffffff" stroke="#fdba74"/>
+  <text x="1022" y="210" font-size="13" font-weight="700" fill="#9a3412">nice!nano</text>
+
+  <line x1="872" y1="204" x2="1000" y2="204" stroke="#ef4444" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="900" y="193" font-size="11" fill="#dc2626">ADV_IND / CONNECT_IND</text>
+  <text x="900" y="228" font-size="11" fill="#dc2626">原始空口帧</text>
+
+  <circle cx="936" cy="258" r="22" fill="#fee2e2" stroke="#fecaca"/>
+  <text x="936" y="266" font-size="20" font-weight="700" fill="#dc2626" text-anchor="middle">✕</text>
+  <text x="752" y="306" font-size="12" fill="#9a3412">普通 PC 适配器不是 Sniffer，没有监听/混杂模式，</text>
+  <text x="752" y="326" font-size="12" fill="#9a3412">看不到手机的广播和连接请求，也看不到原始 PDU。</text>
+
+  <rect x="752" y="346" width="368" height="44" rx="8" fill="#ffffff" stroke="#fdba74"/>
+  <text x="770" y="372" font-size="11" fill="#9a3412">要抓这一侧：nRF52840 Sniffer，或手机 HCI snoop</text>
+
+  <!-- conclusion -->
+  <rect x="56" y="440" width="1088" height="52" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="78" y="472" font-size="13" font-weight="700" fill="#1e40af">结论：</text>
+  <text x="130" y="472" font-size="13" fill="#1e3a8a">电脑蓝牙能给你一条真实的 HCI/ATT 证据链；原始空口仍要第二块 nRF52840 或 Android HCI snoop。</text>
+
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+</svg>

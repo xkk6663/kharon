@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" width="1000" height="540" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="540" fill="#f8fafc"/>
+  <text x="32" y="42" font-size="20" font-weight="700" fill="#0f172a">公网 OTA：设备只出站，云端只搬运</text>
+  <text x="32" y="68" font-size="13" fill="#64748b">设备在 NAT 后面，不监听公网端口；check / 固件下载 / 结果上报全部由设备主动发起</text>
+
+  <!-- device -->
+  <rect x="32" y="100" width="270" height="300" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="52" y="130" font-size="15" font-weight="700" fill="#1d4ed8">设备 s3-0001</text>
+  <text x="52" y="152" font-size="11" fill="#64748b">ESP32-S3 · Wi-Fi STA · 无公网监听</text>
+
+  <rect x="52" y="172" width="230" height="66" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="66" y="194" font-size="11.5" font-weight="600" fill="#1e40af">slot0：正在运行</text>
+  <text x="66" y="214" font-size="10.5" fill="#475569">v196 · image_ok=1</text>
+  <text x="66" y="230" font-size="10.5" fill="#475569">MCUboot SWAP_USING_MOVE</text>
+
+  <rect x="52" y="248" width="230" height="66" rx="8" fill="#fff7ed" stroke="#fed7aa"/>
+  <text x="66" y="270" font-size="11.5" font-weight="600" fill="#b45309">slot1：候选镜像</text>
+  <text x="66" y="290" font-size="10.5" fill="#475569">写入 → SHA/回读 → arm</text>
+  <text x="66" y="306" font-size="10.5" fill="#475569">永不覆盖 slot0</text>
+
+  <rect x="52" y="324" width="230" height="56" rx="8" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="66" y="346" font-size="11.5" font-weight="600" fill="#047857">NVS：s3rp/v</text>
+  <text x="66" y="366" font-size="10.5" fill="#475569">待确认版本，重启后比对再上报</text>
+
+  <!-- cloud -->
+  <rect x="372" y="100" width="260" height="300" rx="12" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="392" y="130" font-size="15" font-weight="700" fill="#b45309">VPS cloudhub</text>
+  <text x="392" y="152" font-size="11" fill="#64748b">120.76.230.17</text>
+
+  <rect x="392" y="172" width="220" height="64" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="406" y="192" font-size="11.5" font-weight="600" fill="#92400e">:8443 HTTPS</text>
+  <text x="406" y="210" font-size="9.5" fill="#475569">/v1/ota/check</text>
+  <text x="406" y="226" font-size="9.5" fill="#475569">/fw/* · /v1/ota/report</text>
+
+  <rect x="392" y="244" width="220" height="54" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="406" y="266" font-size="11.5" font-weight="600" fill="#92400e">:8883 MQTT</text>
+  <text x="406" y="284" font-size="9.5" fill="#475569">d/s3-0001/ops（回滚等运维命令）</text>
+
+  <rect x="392" y="306" width="220" height="76" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="406" y="328" font-size="11.5" font-weight="600" fill="#334155">/opt/hub/data/hub.db</text>
+  <text x="406" y="346" font-size="9.5" fill="#475569">offers：待升级提议</text>
+  <text x="406" y="362" font-size="9.5" fill="#475569">reports：最终结果</text>
+  <text x="406" y="378" font-size="9.5" fill="#475569">shadows：运行版本 / 状态</text>
+
+  <!-- publisher -->
+  <rect x="712" y="100" width="256" height="300" rx="12" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+  <text x="732" y="130" font-size="15" font-weight="700" fill="#047857">PC 发布端</text>
+  <text x="732" y="152" font-size="11" fill="#64748b">签名 + 计算 SHA + HMAC</text>
+
+  <rect x="732" y="172" width="216" height="56" rx="8" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="746" y="194" font-size="11.5" font-weight="600" fill="#047857">imgtool sign</text>
+  <text x="746" y="212" font-size="10.5" fill="#475569">--version 0.0.N · slot-size 6 MB</text>
+
+  <rect x="732" y="238" width="216" height="56" rx="8" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="746" y="260" font-size="11.5" font-weight="600" fill="#047857">scp 固件到 /opt/hub/fw/</text>
+  <text x="746" y="278" font-size="10.5" fill="#475569">文件名必须在白名单内</text>
+
+  <rect x="732" y="304" width="216" height="56" rx="8" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="746" y="326" font-size="11.5" font-weight="600" fill="#047857">POST /v1/ota/offer</text>
+  <text x="746" y="344" font-size="10.5" fill="#475569">ver|size|sha|nonce 的 HMAC</text>
+
+  <!-- arrows device-cloud -->
+  <path d="M302 190 L366 190" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="312" y="182" font-size="10" fill="#1d4ed8">GET check</text>
+
+  <path d="M366 220 L306 220" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="310" y="240" font-size="10" fill="#b45309">200 offer / 204</text>
+
+  <path d="M302 282 L366 282" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="306" y="274" font-size="10" fill="#1d4ed8">GET fw（可 Range）</text>
+
+  <path d="M366 312 L306 312" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="310" y="332" font-size="10" fill="#b45309">200 / 206</text>
+
+  <path d="M302 360 L366 360" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="310" y="380" font-size="10" fill="#1d4ed8">POST report</text>
+
+  <!-- arrows publisher-cloud -->
+  <path d="M712 196 L638 196" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="646" y="188" font-size="10" fill="#047857">scp</text>
+
+  <path d="M712 332 L638 332" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="648" y="324" font-size="10" fill="#047857">offer</text>
+
+  <!-- bottom notes -->
+  <rect x="32" y="430" width="936" height="82" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="50" y="456" font-size="12" font-weight="600" fill="#0f172a">三条纪律</text>
+  <text x="50" y="480" font-size="11" fill="#475569">1. 固件只写 slot1，slot0 不动；2. 设备端独立验 HMAC / nonce / SHA，云端不碰密钥；3. 上报结果以“重启后实际运行版本”为准，不以“写入成功”为准。</text>
+  <text x="50" y="502" font-size="11" fill="#94a3b8">图：docs/17-Zephyr无线能力/assets/ota-cloud-topology.svg</text>
+</svg>

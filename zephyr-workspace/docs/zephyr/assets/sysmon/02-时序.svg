@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="620" viewBox="0 0 1040 620" font-family="Consolas, 'Microsoft YaHei', 'Segoe UI', sans-serif">
+  <rect width="1040" height="620" fill="#fbfbfd"/>
+  <text x="30" y="34" font-size="20" font-weight="bold" fill="#1a1a1a">单帧时序：1 秒一拍，三端各做什么</text>
+  <text x="30" y="58" font-size="12.5" fill="#666">关键约束：小程序默认 ATT_MTU=23（有效载荷 20 B），96 B 帧必须分片；iOS 固定 185，单片可过</text>
+
+  <!-- lanes -->
+  <rect x="120" y="76" width="160" height="34" rx="6" fill="#eef3fb" stroke="#7aa2d4"/>
+  <text x="140" y="98" font-size="13" font-weight="bold" fill="#1f3f6b">PC agent</text>
+  <rect x="440" y="76" width="160" height="34" rx="6" fill="#f2f7f1" stroke="#7fb07f"/>
+  <text x="452" y="98" font-size="13" font-weight="bold" fill="#245c28">nice!nano</text>
+  <rect x="760" y="76" width="180" height="34" rx="6" fill="#fdf5ee" stroke="#d8a570"/>
+  <text x="772" y="98" font-size="13" font-weight="bold" fill="#7a4a12">微信小程序</text>
+
+  <line x1="200" y1="112" x2="200" y2="470" stroke="#9bb7d6" stroke-width="1.2" stroke-dasharray="5,4"/>
+  <line x1="520" y1="112" x2="520" y2="470" stroke="#a8cba8" stroke-width="1.2" stroke-dasharray="5,4"/>
+  <line x1="850" y1="112" x2="850" y2="470" stroke="#e0bb95" stroke-width="1.2" stroke-dasharray="5,4"/>
+
+  <!-- time ticks -->
+  <text x="96" y="150" font-size="11" fill="#888">t = 0</text>
+  <text x="96" y="330" font-size="11" fill="#888">t = 1 s</text>
+  <text x="96" y="452" font-size="11" fill="#888">t = 2 s</text>
+  <line x1="120" y1="146" x2="960" y2="146" stroke="#eee" stroke-width="1"/>
+  <line x1="120" y1="326" x2="960" y2="326" stroke="#eee" stroke-width="1"/>
+
+  <!-- step 1: sample -->
+  <rect x="150" y="160" width="100" height="26" rx="4" fill="#7aa2d4"/>
+  <text x="158" y="178" font-size="11" fill="#ffffff">① 采样 1 次</text>
+  <text x="258" y="178" font-size="11" fill="#555">cpu% / mem / disk</text>
+
+  <!-- step 2: encode + serial -->
+  <rect x="150" y="196" width="100" height="26" rx="4" fill="#5b8ec2"/>
+  <text x="158" y="214" font-size="11" fill="#ffffff">② 编码 96 B</text>
+  <line x1="210" y1="232" x2="510" y2="232" stroke="#2b6cb0" stroke-width="2.4"/>
+  <polygon points="510,232 500,227 500,237" fill="#2b6cb0"/>
+  <text x="300" y="226" font-size="11" fill="#2b6cb0">COMx 写 96 B（8.3 ms @115200，含 CRC16）</text>
+
+  <!-- step 3: board handling -->
+  <rect x="452" y="246" width="136" height="48" rx="4" fill="#7fb07f"/>
+  <text x="460" y="264" font-size="11" fill="#ffffff">③ 校验 + 分片</text>
+  <text x="460" y="282" font-size="10" fill="#eafbea">CRC 错 / 未订阅 → 丢弃</text>
+
+  <!-- step 4: notify -->
+  <line x1="530" y1="312" x2="840" y2="312" stroke="#c07a20" stroke-width="2.4"/>
+  <polygon points="840,312 830,307 830,317" fill="#c07a20"/>
+  <text x="612" y="298" font-size="11" fill="#c07a20">④ notify ×5（MTU 23）/ ×1（iOS 185）</text>
+  <text x="544" y="332" font-size="10.5" fill="#9a6a20">5 片 × 连接间隔 15 ms ≈ 75 ms；积压则丢旧帧</text>
+
+  <!-- step 5: render -->
+  <rect x="790" y="356" width="120" height="26" rx="4" fill="#d8a570"/>
+  <text x="798" y="374" font-size="11" fill="#ffffff">⑤ 拼片 + 渲染</text>
+  <text x="790" y="400" font-size="10.5" fill="#7a4a12">setData 一次 / Canvas 折线重绘</text>
+
+  <!-- next tick -->
+  <line x1="200" y1="420" x2="200" y2="456" stroke="#bbb" stroke-width="1.6" stroke-dasharray="4,3"/>
+  <text x="212" y="442" font-size="11" fill="#666">下一拍（seq+1）</text>
+
+  <!-- reconnect block -->
+  <rect x="30" y="486" width="980" height="112" rx="8" fill="#ffffff" stroke="#ddd"/>
+  <text x="46" y="508" font-size="13" font-weight="bold" fill="#1a1a1a">掉线/回前台怎么恢复（小程序后台会被挂起，回调不执行）</text>
+  <text x="46" y="530" font-size="11.5" fill="#333">onHide / 锁屏 → 连接可能被系统释放　→　板子检测到断开，200 ms 内重启广播（服务 UUID 不变）</text>
+  <text x="46" y="548" font-size="11.5" fill="#333">onShow → openBluetoothAdapter 复用 → startBluetoothDevicesDiscovery(services:[UUID]) → createBLEConnection</text>
+  <text x="46" y="566" font-size="11.5" fill="#333">连上后：先读「快照」特征值（当前这一帧+历史 0 点），再开 notify → 图表从断开处接上，不出现空窗</text>
+  <text x="46" y="584" font-size="11.5" fill="#8a8a8a">失败退避：1 s / 2 s / 4 s / 8 s 封顶；连续 3 次失败才提示用户「检查蓝牙/权限」</text>
+</svg>

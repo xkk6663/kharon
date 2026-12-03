@@ -1,0 +1,122 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * 板级资源（按我们手上的板子）：
+ *   - 用户按键 KEY : GPIO45（gpio1 pin13），实测空闲低、按下高 → GPIO_PULL_DOWN
+ *   - 板载 RGB    : WS2812 一颗，数据脚 GPIO48，走 RMT
+ *   - 控制台       : 原生 USB-Serial-JTAG（usb_serial）；UART0 保留但不作 console
+ */
+
+/dts-v1/;
+
+#include <espressif/esp32s3/esp32s3.dtsi>
+/*
+ * 本板实际是 ESP32-S3 N16R8（16 MB flash + 8 MB octal PSRAM），早先用的是
+ * 8 MB 的通用 amp 分区表。改用本目录的 16 MB 表：mcuboot + 2×6144 KB 槽
+ * + 1 MB NVS + 2880 KB assets + 64 KB coredump。
+ * 表必须放在板级：sysbuild 下 mcuboot 子构建看不到 app 的 overlay。
+ */
+#include "partitions_kharon_16m.dtsi"
+#include <zephyr/dt-bindings/led/led.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+#include "esp32s3_korvo-pinctrl.dtsi"
+
+/ {
+	compatible = "espressif,esp32s3";
+	model = "ESP32-S3 Korvo Custom Board";
+
+	aliases {
+		sw0 = &button0;
+		led-strip = &rgb_led;
+		watchdog0 = &wdt0;
+	};
+
+	chosen {
+		zephyr,sram = &sram1;
+		zephyr,console = &usb_serial;
+		zephyr,shell-uart = &usb_serial;
+		zephyr,flash = &flash0;
+		zephyr,code-partition = &slot0_partition;
+		zephyr,led-strip = &rgb_led;
+	};
+
+	/* 板载 WS2812 一颗：RMT 通道 0，物理顺序 GRB */
+	rgb_led: ws2812 {
+		compatible = "worldsemi,ws2812-pulse-io";
+		pulse-ios = <&rmt 0>;
+		chain-length = <1>;
+		color-mapping = <LED_COLOR_ID_GREEN
+				 LED_COLOR_ID_RED
+				 LED_COLOR_ID_BLUE>;
+		reset-delay = <300>;
+	};
+
+	/* 用户按键 KEY：IO45 = gpio1 pin13，实测空闲低、按下高 */
+	buttons {
+		compatible = "gpio-keys";
+		debounce-interval-ms = <20>;
+
+		button0: button_0 {
+			gpios = <&gpio1 13 GPIO_PULL_DOWN>;
+			label = "KEY";
+			zephyr,code = <INPUT_KEY_0>;
+		};
+	};
+};
+
+&flash0 {
+	reg = <0x0 DT_SIZE_M(16)>;
+	ranges = <0x0 0x0 DT_SIZE_M(16)>;
+};
+
+/*
+ * 板载 8 MB octal PSRAM（N16R8 的 R8）。
+ * size 必须在这里给：Kconfig.spiram 的 ESP_SPIRAM_SIZE 默认取本节点（默认 0，
+ * 不写就推导不出 SPIRAM_TYPE_ESPPSRAM64，直接编译失败）。
+ */
+&psram0 {
+	size = <0x800000>;
+};
+
+/*
+ * Wi-Fi 射频节点：esp32s3_common.dtsi 里默认 status = "disabled"，
+ * 而 drivers/wifi/esp32/Kconfig.esp32 的 WIFI_ESP32（default y）依赖
+ * DT_HAS_ESPRESSIF_ESP32_WIFI_ENABLED。不在这里打开，CONFIG_WIFI_ESP32 会是 n：
+ * 驱动不注册任何 net_if，APSTA 两个接口全为 NULL，配网页/OTA 全部启动不了。
+ */
+&wifi {
+	status = "okay";
+};
+
+&uart0 {
+	current-speed = <115200>;
+	pinctrl-0 = <&uart0_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&rmt {
+	pinctrl-0 = <&rmt_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&usb_serial {
+	status = "okay";
+};
+
+/*
+ * 板载硬件能力：S3 的硬件熵源 / 看门狗 / 片上温度。
+ * 这是 Board 事实，APP 只按需使用（sys rand / watchdog / temp）。
+ */
+&trng0 {
+	status = "okay";
+};
+
+&wdt0 {
+	status = "okay";
+};
+
+&coretemp {
+	status = "okay";
+};

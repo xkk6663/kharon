@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <rect x="0" y="0" width="980" height="420" fill="#fbfcfe"/>
+
+  <text x="24" y="30" font-size="15" font-weight="600" fill="#0f172a">RTT 在 RAM 里长什么样（F411 实测地址）</text>
+  <text x="24" y="52" font-size="12" fill="#64748b">不是“一块缓冲区”，是“一个控制块 + 每通道两个指针”；控制块被钉在 RAM 起始，所以一行 .ld 都不用改</text>
+
+  <text x="40" y="106" font-size="10" fill="#1d4ed8">down[0] Terminal 256 B</text>
+  <text x="200" y="106" font-size="10" fill="#047857">up[0] Terminal 1024 B</text>
+  <text x="657" y="106" font-size="10" fill="#b45309" text-anchor="middle">CB 96 B</text>
+
+  <rect x="40" y="120" width="119" height="76" rx="6" fill="#eff6ff" stroke="#2563eb"/>
+  <text x="99" y="152" font-size="9.5" fill="#1e3a8a" text-anchor="middle">主机 → 固件</text>
+  <text x="99" y="170" font-size="9" fill="#64748b" text-anchor="middle">256 B</text>
+
+  <rect x="159" y="120" width="476" height="76" rx="6" fill="#ecfdf5" stroke="#059669"/>
+  <text x="397" y="152" font-size="9.5" fill="#065f46" text-anchor="middle">固件 → 主机（shell 回包 / echo）</text>
+  <text x="397" y="170" font-size="9" fill="#64748b" text-anchor="middle">1024 B</text>
+
+  <rect x="635" y="120" width="45" height="76" rx="6" fill="#fff7ed" stroke="#f59e0b"/>
+  <text x="657" y="160" font-size="8.5" fill="#b45309" text-anchor="middle">CB</text>
+
+  <text x="40" y="216" font-size="9.5" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">0x20000000</text>
+  <text x="159" y="216" font-size="9.5" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">0x20000100</text>
+  <text x="635" y="216" font-size="9.5" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">0x20000500</text>
+  <path d="M680 196 L680 206" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="680" y="230" font-size="9" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">0x20000560</text>
+
+  <path d="M680 158 L740 158" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 4"/>
+
+  <rect x="740" y="120" width="200" height="76" rx="6" fill="#ffffff" stroke="#059669"/>
+  <text x="756" y="144" font-size="10" fill="#047857">up[1] Logger 1024 B</text>
+  <text x="756" y="162" font-size="9" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">0x20000C44</text>
+  <text x="756" y="180" font-size="9" fill="#64748b">不在同一段：日志后端自己分配</text>
+
+  <rect x="24" y="240" width="932" height="156" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="44" y="266" font-size="11.5" font-weight="600" fill="#0f172a">三个“不看代码就会猜错”的点</text>
+  <text x="44" y="292" font-size="10.5" fill="#334155">① 通道 0 的容量是编译期常量（<tspan font-family="Consolas, monospace" fill="#b45309">SEGGER_RTT_BUFFER_SIZE_UP/DOWN</tspan>），下行默认只有 16 B —— 装不下一句命令。</text>
+  <text x="44" y="318" font-size="10.5" fill="#334155">② 控制块在 <tspan font-family="Consolas, monospace" fill="#b45309">.rtt_buff_data</tspan> 段里、由链接器钉在 RAM 起址，所以“改三份 .ld”这一步在 Zephyr 里不存在。</text>
+  <text x="44" y="344" font-size="10.5" fill="#334155">③ up[1] 的缓冲不跟控制块挨着：<tspan font-family="Consolas, monospace" fill="#b45309">LOG_BACKEND_RTT</tspan> 自己申请一块，地址从描述符里的 pBuffer 读，不能按“连续内存”假设。</text>
+  <text x="44" y="372" font-size="9.5" fill="#94a3b8">主机侧同理：每通道的基址只有一个来源 —— 控制块里的 24 字节描述符（sName / pBuffer / Size / WrOff / RdOff / Flags）。</text>
+</svg>

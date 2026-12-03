@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 500" width="1180" height="500" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1180" height="500" fill="#fbfcfe"/>
+  <text x="24" y="32" font-size="15" font-weight="600" fill="#0f172a">分支实况：同一棵树的两个状态，决定哪一族能编</text>
+  <text x="24" y="54" font-size="12" fill="#64748b">教程正文的实测数字来自 pr-s31 分支；当前工作树停在 main。这不是"板没了"，是分支不同</text>
+
+  <!-- main -->
+  <rect x="24" y="82" width="500" height="252" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <text x="40" y="106" font-size="12" font-weight="600" fill="#1d4ed8">main（当前 checkout）</text>
+  <text x="40" y="128" font-size="10" fill="#475569">commit  25851fa15　2026-10-27　boards: phytec: …</text>
+  <text x="40" y="146" font-size="10" fill="#475569">remote  origin = gitee.com/mirrors/zephyr</text>
+  <text x="40" y="172" font-size="10" fill="#475569">soc/espressif/esp32s31　　❌ 不存在</text>
+  <text x="40" y="190" font-size="10" fill="#475569">boards/espressif/esp32s31_function_coreboard　❌ 不存在</text>
+  <text x="40" y="216" font-size="10" fill="#475569">可编：STM32F4 ✅　STM32F1 ✅　ESP32-S3 ✅</text>
+  <text x="40" y="234" font-size="10" fill="#475569">不可编：ESP32-S31 ❌（Error finding board: korvo1）</text>
+  <text x="40" y="262" font-size="9" fill="#94a3b8">自研板仍在：kharon-boards/boards/espressif/{esp32s3_korvo, korvo1}</text>
+  <text x="40" y="280" font-size="9" fill="#94a3b8">但 korvo1 声明 socs: esp32s31 —— SoC 没有，板就解析不出来</text>
+  <text x="40" y="306" font-size="9.5" fill="#b45309">附带影响：west boards 全表扫描会整体报错，改用 --board &lt;名字&gt;</text>
+
+  <!-- pr-s31 -->
+  <rect x="656" y="82" width="500" height="252" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <text x="672" y="106" font-size="12" font-weight="600" fill="#1d4ed8">pr-s31（本地分支，31 章实测基线）</text>
+  <text x="672" y="128" font-size="10" fill="#475569">commit  34e025569　2026-09-14　tests: add esp32s31 …</text>
+  <text x="672" y="146" font-size="10" fill="#475569">来源  PR #119851　git fetch --depth 1 gh refs/pull/119851/head</text>
+  <text x="672" y="172" font-size="10" fill="#475569">soc/espressif/esp32s31　　✅ 存在</text>
+  <text x="672" y="190" font-size="10" fill="#475569">boards/espressif/esp32s31_function_coreboard　✅ 存在</text>
+  <text x="672" y="216" font-size="10" fill="#475569">可编：ESP32-S31 ✅（korvo1/esp32s31/hpcore）</text>
+  <text x="672" y="234" font-size="10" fill="#475569">ESP32-S3 也可编（SoC 在主干里本来就有）</text>
+  <text x="672" y="262" font-size="9" fill="#94a3b8">STM32 两族不受影响：它们吃的是主干 SoC 与 hal_stm32</text>
+  <text x="672" y="280" font-size="9" fill="#94a3b8">切换代价：树回到 2026-09-14 状态，S3 侧新特性会退回</text>
+  <text x="672" y="306" font-size="9.5" fill="#059669">切法：git -C zephyr-workspace\zephyr switch pr-s31（切回 main 用 switch main）</text>
+
+  <!-- 中间双向箭头 -->
+  <path d="M524 150 L656 150" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M656 200 L524 200" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="540" y="140" font-size="9" fill="#64748b">switch pr-s31</text>
+  <text x="540" y="222" font-size="9" fill="#64748b">switch main</text>
+
+  <!-- 建议 -->
+  <rect x="24" y="360" width="1132" height="112" rx="9" fill="#ecfdf5" stroke="#059669"/>
+  <text x="40" y="384" font-size="11" font-weight="600" fill="#047857">推荐做法（按目标选，不要两头都改）</text>
+  <text x="40" y="408" font-size="10" fill="#475569">① 日常 S3 / F4 / F1：留在 main，什么都不用切；这两个族的实测全部在 main 上做（f411 build+flash+debug、blinky_s3 镜像生成）。</text>
+  <text x="40" y="428" font-size="10" fill="#475569">② 要跑 S31（korvo_apps 等 6 个 app）：单独一个终端/会话 switch 到 pr-s31 再构建，或另建一个只给 S31 用的工作区，避免把 main 侧改动带走。</text>
+  <text x="40" y="448" font-size="10" fill="#475569">③ 想让 S31 与 main 共存又不怕 west update：把 pr-s31 的 soc/esp32s31 与板定义搬进 kharon-boards（module 里做 soc_root），这一步待拍板。</text>
+  <text x="40" y="470" font-size="9" fill="#94a3b8">注：切换分支前先 git status；main 上有一处本地改动 modules/mbedtls/legacy_support.cmake。</text>
+</svg>

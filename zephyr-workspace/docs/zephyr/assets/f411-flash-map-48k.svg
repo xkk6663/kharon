@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 400" width="980" height="400" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <rect x="0" y="0" width="980" height="400" fill="#fbfcfe"/>
+
+  <text x="24" y="30" font-size="15" font-weight="600" fill="#0f172a">同一块 512 KB Flash，两套分区</text>
+  <text x="24" y="52" font-size="12" fill="#64748b">上：板级 dts 原样（双槽遗产）；下：本工程 overlay 里删掉重建后的实际布局</text>
+
+  <text x="40" y="96" font-size="10" font-weight="600" fill="#0f172a">板级 dts 默认</text>
+  <text x="150" y="96" font-size="9" fill="#64748b">五段，slot1 / scratch 在单槽模式下一次都不会被打开</text>
+
+  <rect x="40" y="106" width="56.3" height="52" rx="5" fill="#eff6ff" stroke="#2563eb"/>
+  <rect x="96.3" y="106" width="168.8" height="52" rx="0" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="5 4"/>
+  <rect x="265" y="106" width="225" height="52" rx="0" fill="#ecfdf5" stroke="#059669"/>
+  <rect x="490" y="106" width="225" height="52" rx="0" fill="#ffffff" stroke="#e2e8f0"/>
+  <rect x="715" y="106" width="225" height="52" rx="5" fill="#ffffff" stroke="#e2e8f0"/>
+
+  <text x="68" y="137" font-size="9" fill="#1d4ed8" text-anchor="middle">boot 32K</text>
+  <text x="180" y="137" font-size="9" fill="#64748b" text-anchor="middle">空 96K</text>
+  <text x="377" y="137" font-size="9" fill="#047857" text-anchor="middle">slot0 128K</text>
+  <text x="602" y="137" font-size="9" fill="#94a3b8" text-anchor="middle">slot1 128K</text>
+  <text x="827" y="137" font-size="9" fill="#94a3b8" text-anchor="middle">scratch 128K</text>
+
+  <text x="40" y="176" font-size="8.5" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">0x08000000</text>
+  <text x="265" y="176" font-size="8.5" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">0x08020000</text>
+  <text x="490" y="176" font-size="8.5" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">0x08040000</text>
+  <text x="715" y="176" font-size="8.5" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">0x08060000</text>
+  <text x="940" y="176" font-size="8.5" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace" text-anchor="end">0x08080000</text>
+
+  <text x="40" y="222" font-size="10" font-weight="600" fill="#0f172a">本工程 · 单槽重排</text>
+  <text x="255" y="222" font-size="9" fill="#64748b">boot 涨到 48 KB 的唯一原因：serial recovery 要塞进 bootloader</text>
+
+  <rect x="40" y="232" width="84.4" height="52" rx="5" fill="#eff6ff" stroke="#2563eb"/>
+  <rect x="124.4" y="232" width="815.6" height="52" rx="0" fill="#ecfdf5" stroke="#059669"/>
+
+  <text x="82" y="263" font-size="9" fill="#1d4ed8" text-anchor="middle">boot 48K</text>
+  <text x="522" y="256" font-size="9.5" fill="#065f46" text-anchor="middle">slot0 · 464 KB（0x74000）</text>
+  <text x="522" y="272" font-size="9" fill="#047857" text-anchor="middle">应用 73.9 KB，实际只用 16%</text>
+
+  <text x="40" y="302" font-size="8.5" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">0x08000000</text>
+  <text x="124.4" y="302" font-size="8.5" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">0x0800C000</text>
+  <text x="940" y="302" font-size="8.5" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace" text-anchor="end">0x08080000</text>
+
+  <rect x="24" y="322" width="452" height="60" rx="9" fill="#ffffff" stroke="#f59e0b"/>
+  <text x="42" y="344" font-size="10.5" font-weight="600" fill="#b45309">实测：MCUboot 37128 B / 49152 B = 75.5%</text>
+  <text x="42" y="362" font-size="9.5" fill="#475569">21.7 KB（无 serial recovery）→ 37.1 KB（含 UART + zcbor + CRC + base64）</text>
+
+  <rect x="492" y="322" width="452" height="60" rx="9" fill="#ffffff" stroke="#059669"/>
+  <text x="510" y="344" font-size="10.5" font-weight="600" fill="#047857">应用只剩 464 KB 可用，比双槽的 128 KB 宽 3.6 倍</text>
+  <text x="510" y="362" font-size="9.5" fill="#475569">代价是彻底放弃 A/B：升级期间没有可回滚的第二份镜像</text>
+
+  <text x="24" y="396" font-size="9" fill="#94a3b8">数据来源：build\stm32f4\f411_rtt\sysbuild2 下两个 zephyr.elf 的 arm-zephyr-eabi-size；分区来自 overlay 的 reg</text>
+</svg>

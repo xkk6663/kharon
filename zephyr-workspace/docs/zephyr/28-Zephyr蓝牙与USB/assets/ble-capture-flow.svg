@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" font-family="'Microsoft YaHei','Noto Sans SC',sans-serif">
+  <rect width="1200" height="560" fill="#f8fafc"/>
+  <text x="56" y="58" font-size="27" font-weight="700" fill="#0f172a">手机侧 HCI 抓包：从开关到 pcap 的 5 步</text>
+  <text x="56" y="87" font-size="13" fill="#64748b">不需要额外嗅探器；用 Android 自带的 btsnoop，把手机内部 HCI 流量落到文件，再用 Wireshark 打开</text>
+
+  <!-- step boxes -->
+  <rect x="56" y="124" width="200" height="132" rx="14" fill="#ffffff" stroke="#dbe4f0"/>
+  <circle cx="82" cy="150" r="15" fill="#2563eb"/><text x="76" y="155" font-size="13" font-weight="700" fill="#ffffff">1</text>
+  <text x="108" y="156" font-size="14" font-weight="700" fill="#1e293b">开日志</text>
+  <text x="76" y="186" font-size="11" fill="#475569">开发者选项</text>
+  <text x="76" y="206" font-size="11" fill="#475569">“Enable Bluetooth</text>
+  <text x="76" y="224" font-size="11" fill="#475569">HCI snoop log”</text>
+
+  <path d="M256 190 h34" stroke="#94a3b8" stroke-width="2"/><path d="M290 190 l-8 -5 v10 z" fill="#94a3b8"/>
+
+  <rect x="294" y="124" width="200" height="132" rx="14" fill="#ffffff" stroke="#dbe4f0"/>
+  <circle cx="320" cy="150" r="15" fill="#2563eb"/><text x="314" y="155" font-size="13" font-weight="700" fill="#ffffff">2</text>
+  <text x="346" y="156" font-size="14" font-weight="700" fill="#1e293b">复现业务</text>
+  <text x="314" y="186" font-size="11" fill="#475569">关开蓝牙一次</text>
+  <text x="314" y="206" font-size="11" fill="#475569">App 扫描/连接</text>
+  <text x="314" y="224" font-size="11" fill="#475569">发一条鼠标/键盘包</text>
+
+  <path d="M494 190 h34" stroke="#94a3b8" stroke-width="2"/><path d="M528 190 l-8 -5 v10 z" fill="#94a3b8"/>
+
+  <rect x="532" y="124" width="200" height="132" rx="14" fill="#ffffff" stroke="#dbe4f0"/>
+  <circle cx="558" cy="150" r="15" fill="#2563eb"/><text x="552" y="155" font-size="13" font-weight="700" fill="#ffffff">3</text>
+  <text x="584" y="156" font-size="14" font-weight="700" fill="#1e293b">拉文件</text>
+  <text x="552" y="186" font-size="11" fill="#475569">adb pull</text>
+  <text x="552" y="206" font-size="11" fill="#475569">/data/misc/bluetooth/</text>
+  <text x="552" y="224" font-size="11" fill="#475569">logs/btsnoop_hci.log</text>
+
+  <path d="M732 190 h34" stroke="#94a3b8" stroke-width="2"/><path d="M766 190 l-8 -5 v10 z" fill="#94a3b8"/>
+
+  <rect x="770" y="124" width="200" height="132" rx="14" fill="#ffffff" stroke="#dbe4f0"/>
+  <circle cx="796" cy="150" r="15" fill="#2563eb"/><text x="790" y="155" font-size="13" font-weight="700" fill="#ffffff">4</text>
+  <text x="822" y="156" font-size="14" font-weight="700" fill="#1e293b">Wireshark</text>
+  <text x="790" y="186" font-size="11" fill="#475569">打开 .log / .pcapng</text>
+  <text x="790" y="206" font-size="11" fill="#475569">过滤 btle / btatt</text>
+  <text x="790" y="224" font-size="11" fill="#475569">按地址锁定设备</text>
+
+  <path d="M970 190 h34" stroke="#94a3b8" stroke-width="2"/><path d="M1004 190 l-8 -5 v10 z" fill="#94a3b8"/>
+
+  <rect x="1008" y="124" width="136" height="132" rx="14" fill="#eff6ff" stroke="#bfdbfe"/>
+  <circle cx="1034" cy="150" r="15" fill="#1d4ed8"/><text x="1028" y="155" font-size="13" font-weight="700" fill="#ffffff">5</text>
+  <text x="1060" y="156" font-size="14" font-weight="700" fill="#1e293b">读包</text>
+  <text x="1024" y="186" font-size="11" fill="#1e40af">广播 → 连接</text>
+  <text x="1024" y="206" font-size="11" fill="#1e40af">→ 服务发现</text>
+  <text x="1024" y="224" font-size="11" fill="#1e40af">→ 读写/Notify</text>
+
+  <!-- commands -->
+  <rect x="56" y="294" width="1088" height="106" rx="14" fill="#0f172a"/>
+  <text x="78" y="320" font-size="12" fill="#93c5fd"># 1. 打开开发者选项里的蓝牙 HCI snoop log 后，复现一次扫描/连接</text>
+  <text x="78" y="344" font-size="12" fill="#e2e8f0">adb shell settings get global bluetooth_hci_log</text>
+  <text x="78" y="368" font-size="12" fill="#93c5fd"># 2. 拉日志（路径随 Android 版本略有差异，见 28.6 的排障表）</text>
+  <text x="78" y="392" font-size="12" fill="#e2e8f0">adb pull /data/misc/bluetooth/logs/btsnoop_hci.log .\ble-phone.btsnoop</text>
+
+  <!-- filters -->
+  <rect x="56" y="428" width="530" height="100" rx="14" fill="#ffffff" stroke="#dbe4f0"/>
+  <text x="78" y="456" font-size="14" font-weight="700" fill="#1e293b">Wireshark 先套这三层过滤</text>
+  <text x="78" y="482" font-size="12" fill="#475569">btle.advertising_address == de:2f:a9:9a:87:bd</text>
+  <text x="78" y="504" font-size="12" fill="#475569">btatt.opcode == 0x12 || btatt.opcode == 0x52</text>
+  <text x="78" y="526" font-size="12" fill="#475569">bthci_acl || bthci_cmd || bthci_evt</text>
+
+  <rect x="606" y="428" width="538" height="100" rx="14" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="628" y="456" font-size="14" font-weight="700" fill="#92400e">预期看到的事件顺序</text>
+  <text x="628" y="482" font-size="12" fill="#78350f">ADV_IND（31 B，UUID128）→ SCAN_REQ/RSP（名字）</text>
+  <text x="628" y="504" font-size="12" fill="#78350f">CONNECT_IND → Exchange MTU（247）→ 服务发现</text>
+  <text x="628" y="526" font-size="12" fill="#78350f">Write Without Response（0x20/0x21）→ Notification</text>
+</svg>

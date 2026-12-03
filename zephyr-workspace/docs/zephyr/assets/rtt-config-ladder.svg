@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 440" width="980" height="440" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="980" height="440" fill="#fbfcfe"/>
+
+  <text x="24" y="30" font-size="15" font-weight="600" fill="#0f172a">四级台阶：从“能打印”到“能收发命令”</text>
+  <text x="24" y="52" font-size="12" fill="#64748b">每级只加 Kconfig，应用代码始终是 0 行；中间两级各有一个会当场摔跤的坑（琥珀色块）</text>
+
+  <rect x="34" y="92" width="210" height="230" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <circle cx="52" cy="112" r="11" fill="#eff6ff" stroke="#2563eb"/>
+  <text x="52" y="116" font-size="10" font-weight="600" fill="#1d4ed8" text-anchor="middle">1</text>
+  <text x="72" y="116" font-size="11" font-weight="600" fill="#1d4ed8">只开 snippet</text>
+  <text x="46" y="148" font-size="9" fill="#64748b" font-family="Consolas, 'Cascadia Code', monospace">--snippet rtt-console</text>
+  <text x="46" y="168" font-size="9" fill="#64748b" font-family="Consolas, 'Cascadia Code', monospace">CONFIG_RTT_CONSOLE=y</text>
+  <text x="46" y="200" font-size="10" fill="#334155">结果：能打印，收不到</text>
+  <rect x="42" y="216" width="194" height="92" rx="6" fill="#fff7ed" stroke="#f59e0b"/>
+  <text x="54" y="236" font-size="9" fill="#b45309">printk 钩子被 UART 与</text>
+  <text x="54" y="252" font-size="9" fill="#b45309">RTT 两个驱动抢（同优先级</text>
+  <text x="54" y="268" font-size="9" fill="#b45309">60）→ 必须关 UART_CONSOLE</text>
+  <text x="54" y="292" font-size="9" fill="#94a3b8">否则“日志去哪”是运气</text>
+
+  <path d="M246 205 L264 205" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ag)"/>
+
+  <rect x="268" y="92" width="210" height="230" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <circle cx="286" cy="112" r="11" fill="#eff6ff" stroke="#2563eb"/>
+  <text x="286" y="116" font-size="10" font-weight="600" fill="#1d4ed8" text-anchor="middle">2</text>
+  <text x="306" y="116" font-size="11" font-weight="600" fill="#1d4ed8">换成虚拟串口</text>
+  <text x="280" y="148" font-size="9" fill="#64748b" font-family="Consolas, 'Cascadia Code', monospace">CONFIG_UART_RTT=y</text>
+  <text x="280" y="168" font-size="9" fill="#64748b" font-family="Consolas, 'Cascadia Code', monospace">chosen console = &amp;rtt0</text>
+  <text x="280" y="200" font-size="10" fill="#334155">结果：双向，但只跑 printk</text>
+  <rect x="276" y="216" width="194" height="92" rx="6" fill="#fff7ed" stroke="#f59e0b"/>
+  <text x="288" y="236" font-size="9" fill="#b45309">DOWN 缓冲默认 16 B</text>
+  <text x="288" y="252" font-size="9" fill="#b45309">→ 一条命令都装不下</text>
+  <text x="288" y="268" font-size="9" fill="#b45309">改 SEGGER_RTT_BUFFER_</text>
+  <text x="288" y="284" font-size="9" fill="#b45309">SIZE_DOWN=256，编译期生效</text>
+
+  <path d="M480 205 L498 205" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ag)"/>
+
+  <rect x="502" y="92" width="210" height="230" rx="9" fill="#ffffff" stroke="#059669"/>
+  <circle cx="520" cy="112" r="11" fill="#ecfdf5" stroke="#059669"/>
+  <text x="520" y="116" font-size="10" font-weight="600" fill="#047857" text-anchor="middle">3</text>
+  <text x="540" y="116" font-size="11" font-weight="600" fill="#047857">挂上 shell</text>
+  <text x="514" y="148" font-size="9" fill="#64748b" font-family="Consolas, 'Cascadia Code', monospace">CONFIG_SHELL=y</text>
+  <text x="514" y="168" font-size="9" fill="#64748b" font-family="Consolas, 'Cascadia Code', monospace">SHELL_BACKEND_SERIAL=y</text>
+  <text x="514" y="200" font-size="10" fill="#334155">结果：能收发命令了</text>
+  <rect x="510" y="216" width="194" height="92" rx="6" fill="#fff7ed" stroke="#f59e0b"/>
+  <text x="522" y="236" font-size="9" fill="#b45309">后端默认选中断 API</text>
+  <text x="522" y="252" font-size="9" fill="#b45309">但 uart_rtt 只实现 poll</text>
+  <text x="522" y="268" font-size="9" fill="#b45309">→ irq_* 是空指针，会跳飞</text>
+  <text x="522" y="292" font-size="9" fill="#94a3b8">钉死 *INTERRUPT_DRIVEN=n</text>
+
+  <path d="M714 205 L732 205" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#ag)"/>
+
+  <rect x="736" y="92" width="210" height="230" rx="9" fill="#ffffff" stroke="#059669"/>
+  <circle cx="754" cy="112" r="11" fill="#ecfdf5" stroke="#059669"/>
+  <text x="754" y="116" font-size="10" font-weight="600" fill="#047857" text-anchor="middle">4</text>
+  <text x="774" y="116" font-size="11" font-weight="600" fill="#047857">拆成两个通道</text>
+  <text x="748" y="148" font-size="9" fill="#64748b" font-family="Consolas, 'Cascadia Code', monospace">LOG_BACKEND_RTT_BUFFER=1</text>
+  <text x="748" y="168" font-size="9" fill="#64748b" font-family="Consolas, 'Cascadia Code', monospace">SHELL_LOG_BACKEND=n</text>
+  <text x="748" y="200" font-size="10" fill="#334155">结果：命令 / 日志互不污染</text>
+  <rect x="744" y="216" width="194" height="92" rx="6" fill="#fff7ed" stroke="#f59e0b"/>
+  <text x="756" y="236" font-size="9" fill="#b45309">SHELL_LOG_BACKEND 默认</text>
+  <text x="756" y="252" font-size="9" fill="#b45309">开着 → 同一条日志在</text>
+  <text x="756" y="268" font-size="9" fill="#b45309">up[0]、up[1] 各出现一次</text>
+  <text x="756" y="292" font-size="9" fill="#94a3b8">关掉它，通道才真的分开</text>
+
+  <rect x="24" y="340" width="932" height="76" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="44" y="366" font-size="10.5" fill="#334155">第 1、2 级是“看得见”，第 3、4 级才是“问得动”—— 真正把串口替代掉的是第 3 级：命令由 shell 线程消费，读指针由驱动持有。</text>
+  <text x="44" y="390" font-size="10.5" fill="#64748b">这也解释了为什么“先提交读指针、再执行回调”那个坑在这里无法复现：消费动作不在回调里，而在驱动里。</text>
+</svg>

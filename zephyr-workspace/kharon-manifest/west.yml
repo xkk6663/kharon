@@ -1,0 +1,88 @@
+﻿# zephyr-workspace/kharon-manifest/west.yml —— 模型 C 的单一入口（2026-11-20）
+#
+# 这个文件**同时**承担两个角色，互不干扰：
+#   1. west 清单 —— 只读 `manifest:` 块。`west init -m <本仓 URL>` 之后 `west update`
+#      靠它把整棵工作区拉出来。
+#   2. kharon 快照 —— 只读顶层 `zephyr:` / `projects:` 块。`kharon bootstrap` 的
+#      pinned 通道用它判断"缺哪些模块、该钉哪个 commit"。
+#
+# 为什么能共存：west 只校验 root 的 `manifest` 键，其余顶层键被忽略
+# （2026-11-20 用 west 1.5.0 实测：`west list` 正常解析 hybrid 文件）。
+#
+# 关键设计：zephyr 用 `import: true` 直接引入上游自己的 west.yml。
+#   → 68 个模块的 revision **不在这里抄第二遍**，永远等于 zephyr commit 对应的那一份；
+#   → 升级 Zephyr = 只改下面 `revision` 与 `zephyr.commit` 两处（同一串哈希）。
+manifest:
+  version: "0.13"
+
+  self:
+    # 本仓（kharon-manifest）在工作区里的落点，与 .west/config 的 manifest.path 对齐
+    path: kharon-manifest
+
+  projects:
+    - name: zephyr
+      url: https://github.com/zephyrproject-rtos/zephyr
+      path: zephyr
+      revision: 25851fa15cdc2dc9c395807bce97fa81c46c10ee
+      import: true
+
+    # ── 本仓内模块（2026-12-03 起不再作为 west project）──────────────
+    # kharon-boards / elab-app-common / docs 已并进根仓（kharon），在 topdir 里只是
+    # 普通目录。它们**不能**留在这里：west update 会对 project 路径跑 git，
+    # 而该路径的 git 根已经被父仓接管，等于对父仓做 reset —— 会毁掉未提交的改动。
+    # 构建时用 EXTRA_ZEPHYR_MODULES（Zephyr 4.5 支持，见 zephyr_module.cmake:39）
+    # 把两个模块挂进去，`kharon run/build` 的 provider 已自动设置。
+
+    # ── 应用层 ──────────────────────────────────────────────────
+    # 所有 `applications/` 下的项目/实验目录都在根仓（kharon）里，不单独建仓：
+    # 一个应用 = 一个目录，入口只有 kharon-manifest 这一份清单。
+
+    # ── 覆盖 zephyr import 里的 hal_espressif（2026-11-23 加）──
+    # zephyr 的 import 给的是上游 a67d465（随 PR 657 漂移），kharon 要 fork 的固定
+    # commit d89f455（带 ESP32S31 适配）。写在 manifest.projects 里，是为了让 west
+    # 自己就拉 pin 版本，而不是"先拉上游、再由 bootstrap 二次 checkout"。
+    #   · west 允许后定义的 project 覆盖 import 的同名 project —— west 1.5.0 实测
+    #     `west manifest --validate` 通过、`west list` 显示本 revision、项目数仍 73。
+    #   · 覆盖之后 bootstrap._pin_modules 退化为幂等校验（HEAD 已是 want 直接跳过），
+    #     这也才让 per-project clone-depth 成为安全选项（浅克隆里 want 就是被拉的 commit）。
+    # 注意：下面顶层 projects: 里那条 hal_espressif 必须与本条 revision 同值
+    # （bootstrap 的 _project_paths/_pinned_revisions 读的是顶层那一段）。
+    - name: hal_espressif
+      url: https://github.com/zephyrproject-rtos/hal_espressif
+      path: modules/hal/espressif
+      revision: d89f455da929bdda8cfe0960fceeb36c704ce1b8
+
+# ── kharon 快照（bootstrap 读这一段，west 不读）────────────────────────────
+zephyr:
+  name: zephyr
+  remote: https://github.com/zephyrproject-rtos/zephyr
+  path: zephyr
+  # 与上面 manifest.projects[zephyr].revision 必须一致（同一份事实写两处，因为两边都读）
+  commit: 25851fa15cdc2dc9c395807bce97fa81c46c10ee
+  # 板级 module 的真相（不在 zephyr 树内另存副本）
+  boards_module: kharon-boards
+  # pinned 通道只拉这 7 个模块闭包；learning 通道不看这份清单，直接全量 west update
+  pinned_modules:
+    - hal_espressif
+    - hal_stm32
+    - hal_nordic      # 2026-11-27 加入：nRF52840 无线 DAP 移植需要 nrfx HAL（nrf_radio.h / nrfx_usbd）
+    - cmsis_6
+    - mbedtls
+    - tf-psa-crypto
+    - mcuboot
+
+# 只给 pinned 通道做"路径 + 钉住版本"的查表用。
+# 刻意**不再复制**上游 68 条 revision：上游那份唯一事实源是 zephyr 的 import，
+# 抄一遍就会漂移（旧的 manifests/zephyr.west.yml 就是这么变成历史快照的）。
+projects:
+  # hal_espressif 是 fork（PR 657）。上游 import 给的是 a67d465（会随 PR 漂移），
+  # 这里钉到不可变 commit；`kharon bootstrap --pinned` 会在 west update 之后
+  # 按这一行把 checkout 拉回 fork（bootstrap._pin_modules）。
+  - {name: hal_espressif, path: modules/hal/espressif, revision: d89f455da929bdda8cfe0960fceeb36c704ce1b8}
+  - {name: hal_stm32, path: modules/hal/stm32, revision: 2fd0502dd5e02aa3e95a2f01278fdf27e42d7229}
+  # hal_nordic：nRF52840（promicro_nrf52840 / nice!nano 一类）无线 DAP 移植所需；revision 取上游 import 的当前钉定值
+  - {name: hal_nordic, path: modules/hal/nordic, revision: 62de98d1d2ab05e9fe41679158042c1237843c38}
+  - {name: cmsis_6, path: modules/hal/cmsis_6, revision: 1c1840af7a7e757d6e2fec3ddb0e5ce0dfcc93c8}
+  - {name: mbedtls, path: modules/crypto/mbedtls, revision: c43f34b93797e81fd0257c30004dcd0ae332ae51}
+  - {name: tf-psa-crypto, path: modules/crypto/tf-psa-crypto, revision: 765af96a20a2b408474dcd950372ba9af4d26b62}
+  - {name: mcuboot, path: bootloader/mcuboot, revision: 725d63c9d5bc1bb572d802e7a768daf504186daf}

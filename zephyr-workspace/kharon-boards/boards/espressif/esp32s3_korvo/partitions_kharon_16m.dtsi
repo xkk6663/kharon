@@ -1,0 +1,82 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * kharon N16R8 (16 MB flash) 专用分区表 —— mcuboot + 双等大槽 + 数据区
+ *
+ * 与 zephyr/dts/vendor/espressif/partitions_0x0_amp_16M.dtsi 的区别：
+ *   - 官方表给 appcpu 每个槽各留 1984 KB，本板单核、不用 appcpu；
+ *   - 官方表尾部有 124 KB 空洞（0xFE0000-0xFFF000）；
+ *   - 官方表槽 7936 KB，但两槽加起来把 14.5 MB 全占满，数据区只剩 192 KB。
+ * 本表：两槽各 6144 KB（MOVE 模式要求等大），合计 12 MB，剩余 3.8 MB 给
+ * NVS 1 MB + assets 2880 KB + coredump 64 KB，正好铺满 16 MB，无空洞。
+ *
+ * 布局（全部 64 KB 对齐，槽起点 0x20000）：
+ *   0x000000  boot     mcuboot            64 KB
+ *   0x010000  sys      sys                64 KB
+ *   0x020000  image-0  slot0            6144 KB   -> 0x620000
+ *   0x620000  image-1  slot1            6144 KB   -> 0xC20000
+ *   0xC20000  storage  NVS              1024 KB   -> 0xD20000
+ *   0xD20000  assets   （预留，暂空）    2880 KB   -> 0xFF0000
+ *   0xFF0000  coredump                  64 KB   -> 0x1000000
+ *
+ * 注意：
+ *   1) 这份表必须由**板级 dts** include。sysbuild 下 mcuboot 是独立 CMake 工程，
+ *      app 目录的 boards/*.overlay 不会传给它，而 mcuboot 靠
+ *      DT_NODELABEL(slot0_partition)/slot1_partition 取烧写与交换地址。
+ *   2) MOVE 模式在槽尾写 trailer（每 4 KB 扇区 12 B + RSA-2048 key 256 B +
+ *      magic/swap info 32 B）。6144 KB = 1536 扇区 -> 18,720 B，4 KB 对齐后
+ *      占 20 KB，可用 6,270,976 B。改槽大小要同步改 OTA_SLOT_MAX_BYTES。
+ *   3) storage 从旧的 0x3B0000 搬到 0xC20000：板子里已存的 Wi-Fi 凭据会失效，
+ *      首次整片重烧后需要重新配网。
+ */
+
+&flash0 {
+	partitions {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		boot_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x0 DT_SIZE_K(64)>;
+			label = "mcuboot";
+		};
+
+		sys_partition: partition@10000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x10000 DT_SIZE_K(64)>;
+			label = "sys";
+		};
+
+		slot0_partition: partition@20000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x20000 DT_SIZE_K(6144)>;
+			label = "image-0";
+		};
+
+		slot1_partition: partition@620000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x620000 DT_SIZE_K(6144)>;
+			label = "image-1";
+		};
+
+		storage_partition: partition@c20000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0xc20000 DT_SIZE_K(1024)>;
+			label = "storage";
+		};
+
+		/* 预留：后续放 UI 图片/字体等只读资源。当前为空，不挂文件系统。 */
+		assets_partition: partition@d20000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0xd20000 DT_SIZE_K(2880)>;
+			label = "assets";
+		};
+
+		coredump_partition: partition@ff0000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0xff0000 DT_SIZE_K(64)>;
+			label = "coredump";
+		};
+	};
+};

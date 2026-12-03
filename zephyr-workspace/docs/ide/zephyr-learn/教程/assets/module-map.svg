@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 620" width="980" height="620" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <rect x="0" y="0" width="980" height="620" fill="#fbfcfe"/>
+  <text x="24" y="32" font-size="15" font-weight="600" fill="#0f172a">树外模块在构建链里的位置：28 落盘 / 70 声明</text>
+  <text x="24" y="54" font-size="12" fill="#64748b">有 zephyr/module.yml 且 west list 认到，才算模块；开关常常不在模块里，而在树内 modules/Kconfig.*</text>
+
+  <!-- 1 应用层 -->
+  <rect x="24" y="72" width="932" height="74" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <rect x="24" y="72" width="6" height="74" fill="#2563eb"/>
+  <text x="44" y="94" font-size="12" font-weight="600" fill="#1e3a8a">① 应用 / 板级工程</text>
+  <text x="44" y="114" font-size="11" fill="#334155">applications/&lt;family&gt;/&lt;app&gt;/prj.conf、boards/…/*_defconfig</text>
+  <text x="44" y="132" font-size="11" fill="#64748b">这里写的是 CONFIG_ 符号（CONFIG_PSA_CRYPTO=y），不是模块名；写错符号 configure 照样过</text>
+  <rect x="700" y="86" width="240" height="46" rx="6" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="712" y="104" font-size="10.5" fill="#1e3a8a">真正验收在链接期：</text>
+  <text x="712" y="122" font-size="10.5" fill="#1e3a8a">undefined reference → 符号或模块没挂上</text>
+
+  <!-- arrow 1 -->
+  <path d="M486,150 L476,162 L496,162 Z" fill="#94a3b8"/>
+  <path d="M486,150 L486,166" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- 2 Zephyr 本体 -->
+  <rect x="24" y="170" width="932" height="86" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <rect x="24" y="170" width="6" height="86" fill="#16a34a"/>
+  <text x="44" y="192" font-size="12" font-weight="600" fill="#14532d">② Zephyr 本体（zephyr/，不是模块）</text>
+  <rect x="44" y="202" width="200" height="42" rx="6" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="56" y="220" font-size="10.5" fill="#14532d">drivers/ · subsys/ · lib/</text>
+  <text x="56" y="236" font-size="9.5" fill="#4d7c4d">组件与子系统（见 12 章）</text>
+  <rect x="256" y="202" width="200" height="42" rx="6" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="268" y="220" font-size="10.5" fill="#14532d">soc/ · boards/ · arch/</text>
+  <text x="268" y="236" font-size="9.5" fill="#4d7c4d">选 SoC 就会自动挂 HAL</text>
+  <rect x="468" y="202" width="470" height="42" rx="6" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="480" y="220" font-size="10.5" fill="#92400e">modules/&lt;名&gt;/Kconfig —— 第三方模块的开关门面</text>
+  <text x="480" y="236" font-size="9.5" fill="#92400e">littlefs / fatfs / mbedtls / cmsis-nn / openthread 的 CONFIG_* 都写在这里</text>
+
+  <path d="M486,257 L478,265 L494,265 Z" fill="#94a3b8"/>
+  <path d="M486,257 L486,265" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- 3 树外模块 -->
+  <rect x="24" y="266" width="932" height="238" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <rect x="24" y="266" width="6" height="238" fill="#7c3aed"/>
+  <text x="44" y="288" font-size="12" font-weight="600" fill="#4c1d95">③ 树外模块（zephyr-workspace/modules/**，27 个）</text>
+  <text x="560" y="288" font-size="10" fill="#64748b">mcuboot 例外：住 bootloader/mcuboot</text>
+
+  <rect x="44" y="298" width="221" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="56" y="315" font-size="11" font-weight="600" fill="#4c1d95">芯片 HAL</text>
+  <text x="56" y="331" font-size="9.5" fill="#6d28d9">hal_espressif · hal_stm32 · cmsis_6</text>
+
+  <rect x="281" y="298" width="221" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="293" y="315" font-size="11" font-weight="600" fill="#4c1d95">运行时</text>
+  <text x="293" y="331" font-size="9.5" fill="#6d28d9">picolibc</text>
+
+  <rect x="518" y="298" width="221" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="530" y="315" font-size="11" font-weight="600" fill="#4c1d95">多核 AMP</text>
+  <text x="530" y="331" font-size="9.5" fill="#6d28d9">libmetal · open-amp</text>
+
+  <rect x="755" y="298" width="185" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="767" y="315" font-size="11" font-weight="600" fill="#4c1d95">加密</text>
+  <text x="767" y="331" font-size="9.5" fill="#6d28d9">mbedtls · tf-psa-crypto</text>
+
+  <rect x="44" y="348" width="221" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="56" y="365" font-size="11" font-weight="600" fill="#4c1d95">启动</text>
+  <text x="56" y="381" font-size="9.5" fill="#6d28d9">mcuboot</text>
+
+  <rect x="281" y="348" width="221" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="293" y="365" font-size="11" font-weight="600" fill="#4c1d95">存储</text>
+  <text x="293" y="381" font-size="9.5" fill="#6d28d9">littlefs · fatfs · dhara</text>
+
+  <rect x="518" y="348" width="221" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="530" y="365" font-size="11" font-weight="600" fill="#4c1d95">图形</text>
+  <text x="530" y="381" font-size="9.5" fill="#6d28d9">lvgl（手放副本，非 git）</text>
+
+  <rect x="755" y="348" width="185" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="767" y="365" font-size="11" font-weight="600" fill="#4c1d95">算法</text>
+  <text x="767" y="381" font-size="9.5" fill="#6d28d9">cmsis-dsp · cmsis-nn</text>
+
+  <rect x="44" y="398" width="221" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="56" y="415" font-size="11" font-weight="600" fill="#4c1d95">音频编解码</text>
+  <text x="56" y="431" font-size="9.5" fill="#6d28d9">liblc3 · libsbc</text>
+
+  <rect x="281" y="398" width="221" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="293" y="415" font-size="11" font-weight="600" fill="#4c1d95">序列化</text>
+  <text x="293" y="431" font-size="9.5" fill="#6d28d9">nanopb · zcbor</text>
+
+  <rect x="518" y="398" width="221" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="530" y="415" font-size="11" font-weight="600" fill="#4c1d95">安全协议</text>
+  <text x="530" y="431" font-size="9.5" fill="#6d28d9">uoscore-uedhoc（依赖 zcbor）</text>
+
+  <rect x="755" y="398" width="185" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="767" y="415" font-size="11" font-weight="600" fill="#4c1d95">网络</text>
+  <text x="767" y="431" font-size="9.5" fill="#6d28d9">openthread · hostap · libmctp</text>
+
+  <rect x="44" y="448" width="458" height="42" rx="6" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="56" y="465" font-size="11" font-weight="600" fill="#4c1d95">调试 / trace</text>
+  <text x="56" y="481" font-size="9.5" fill="#6d28d9">segger（RTT·SystemView）· mipi-sys-t（结构化日志）· percepio（Tracealyzer）</text>
+
+  <rect x="518" y="448" width="422" height="42" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="530" y="465" font-size="10.5" font-weight="600" fill="#334155">没拉的 42 个（刻意不拉）</text>
+  <text x="530" y="481" font-size="9.5" fill="#64748b">厂商 HAL 27 · TEE 4 · 工具 3 · 无线 4 · 其它 4（cmsis v5 / acpica / mldsa）</text>
+
+  <path d="M486,507 L476,517 L496,517 Z" fill="#94a3b8"/>
+  <path d="M486,507 L486,517" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- 4 芯片 -->
+  <rect x="24" y="518" width="932" height="72" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <rect x="24" y="518" width="6" height="72" fill="#0891b2"/>
+  <text x="44" y="540" font-size="12" font-weight="600" fill="#155e75">④ 芯片：SoC 一选中，HAL 与 cmsis_6 自动挂上（你不用写开关）</text>
+  <rect x="44" y="548" width="440" height="32" rx="6" fill="#ecfeff" stroke="#a5f3fc"/>
+  <text x="56" y="568" font-size="10.5" fill="#155e75">ESP32-S3 / ESP32-S31（Xtensa · RISC-V，Wi-Fi/BLE 走 blob）</text>
+  <rect x="500" y="548" width="440" height="32" rx="6" fill="#ecfeff" stroke="#a5f3fc"/>
+  <text x="512" y="568" font-size="10.5" fill="#155e75">STM32F411 / F103（Cortex-M4F / M3，FPU 决定能不能开 liblc3）</text>
+
+  <text x="24" y="610" font-size="10" fill="#94a3b8">2026-11-26 · 每个模块的"是什么/解锁什么/开关/坑"见 18.1–18.5，全景表见 README §2</text>
+</svg>

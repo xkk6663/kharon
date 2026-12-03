@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" font-family="'Microsoft YaHei','Noto Sans SC',sans-serif">
+  <rect width="1200" height="680" fill="#f7f9fc"/>
+  <text x="56" y="62" font-size="28" font-weight="700" fill="#0f172a">BLE 抓包先问：你抓的是哪一层？</text>
+  <text x="56" y="92" font-size="14" fill="#64748b">同一段手机→板子的通信，在空口、GATT、HCI 三个位置看到的字节和字段完全不同</text>
+
+  <!-- Air layer -->
+  <rect x="56" y="126" width="710" height="142" rx="16" fill="#ffffff" stroke="#bfdbfe"/>
+  <rect x="56" y="126" width="710" height="38" rx="16" fill="#eff6ff"/>
+  <rect x="56" y="150" width="710" height="14" fill="#eff6ff"/>
+  <text x="78" y="151" font-size="15" font-weight="700" fill="#1d4ed8">① 空口 Air：广播 / 连接事件 / 加密链路</text>
+  <text x="78" y="190" font-size="12" fill="#334155">信道 37/38/39 上的 ADV_IND、SCAN_REQ/RSP、CONNECT_IND；连接后是 LL 包 + ATT 包</text>
+  <rect x="78" y="208" width="136" height="34" rx="8" fill="#dbeafe"/><text x="92" y="230" font-size="12" fill="#1e40af">ch 37</text>
+  <rect x="226" y="208" width="136" height="34" rx="8" fill="#dbeafe"/><text x="240" y="230" font-size="12" fill="#1e40af">ch 38</text>
+  <rect x="374" y="208" width="136" height="34" rx="8" fill="#dbeafe"/><text x="388" y="230" font-size="12" fill="#1e40af">ch 39</text>
+  <rect x="526" y="208" width="216" height="34" rx="8" fill="#f8fafc" stroke="#cbd5e1"/><text x="540" y="230" font-size="12" fill="#475569">2 Mbps / 1 Mbps PHY</text>
+
+  <rect x="800" y="126" width="344" height="142" rx="16" fill="#fff7ed" stroke="#fed7aa"/>
+  <text x="822" y="155" font-size="14" font-weight="700" fill="#c2410c">用什么抓</text>
+  <text x="822" y="184" font-size="12" fill="#7c2d12">nRF Sniffer（额外 nRF52840  Dongle）</text>
+  <text x="822" y="208" font-size="12" fill="#7c2d12">Ellisys / Ubertooth / 专用空口嗅探器</text>
+  <text x="822" y="238" font-size="11" fill="#9a3412">同一个 nice!nano 不能边当外设边当嗅探器</text>
+
+  <!-- GATT layer -->
+  <rect x="56" y="292" width="710" height="142" rx="16" fill="#ffffff" stroke="#bbf7d0"/>
+  <rect x="56" y="292" width="710" height="38" rx="16" fill="#ecfdf5"/>
+  <rect x="56" y="316" width="710" height="14" fill="#ecfdf5"/>
+  <text x="78" y="317" font-size="15" font-weight="700" fill="#047857">② GATT / ATT：服务、特征、读/写/Notify</text>
+  <text x="78" y="356" font-size="12" fill="#334155">看到的是 Service UUID、Characteristic UUID、Handle、Value；适合验证“协议对不对”</text>
+  <rect x="78" y="374" width="214" height="34" rx="8" fill="#dcfce7"/><text x="92" y="396" font-size="12" fill="#166534">6e400001-…（Service）</text>
+  <rect x="304" y="374" width="214" height="34" rx="8" fill="#dcfce7"/><text x="318" y="396" font-size="12" fill="#166534">6e400002-…（CMD 写）</text>
+  <rect x="530" y="374" width="214" height="34" rx="8" fill="#dcfce7"/><text x="544" y="396" font-size="12" fill="#166534">6e400003/004/005</text>
+
+  <rect x="800" y="292" width="344" height="142" rx="16" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="822" y="321" font-size="14" font-weight="700" fill="#047857">用什么抓</text>
+  <text x="822" y="350" font-size="12" fill="#166534">Python bleak / nRF Connect</text>
+  <text x="822" y="374" font-size="12" fill="#166534">不需要嗅探器，连上就能枚举</text>
+  <text x="822" y="404" font-size="11" fill="#64806f">缺点：看不到空口时序和广播原始字节</text>
+
+  <!-- HCI layer -->
+  <rect x="56" y="458" width="710" height="142" rx="16" fill="#ffffff" stroke="#fde68a"/>
+  <rect x="56" y="458" width="710" height="38" rx="16" fill="#fffbeb"/>
+  <rect x="56" y="482" width="710" height="14" fill="#fffbeb"/>
+  <text x="78" y="483" font-size="15" font-weight="700" fill="#b45309">③ HCI：Host 与 Controller 之间的命令/事件/ACL</text>
+  <text x="78" y="522" font-size="12" fill="#334155">手机内部抓 HCI，能还原 GATT 和连接参数；Android 的 btsnoop 就是这一层</text>
+  <rect x="78" y="540" width="214" height="34" rx="8" fill="#fef3c7"/><text x="92" y="562" font-size="12" fill="#92400e">HCI Command</text>
+  <rect x="304" y="540" width="214" height="34" rx="8" fill="#fef3c7"/><text x="318" y="562" font-size="12" fill="#92400e">HCI Event</text>
+  <rect x="530" y="540" width="214" height="34" rx="8" fill="#fef3c7"/><text x="544" y="562" font-size="12" fill="#92400e">ACL Data（L2CAP/ATT）</text>
+
+  <rect x="800" y="458" width="344" height="142" rx="16" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="822" y="487" font-size="14" font-weight="700" fill="#b45309">用什么抓</text>
+  <text x="822" y="516" font-size="12" fill="#92400e">Android：开发者选项 → 蓝牙 HCI snoop log</text>
+  <text x="822" y="540" font-size="12" fill="#92400e">然后 adb pull btsnoop_hci.log</text>
+  <text x="822" y="570" font-size="11" fill="#a16207">Wireshark 直接打开，看 btatt / bthci_acl</text>
+
+  <text x="56" y="646" font-size="12" fill="#94a3b8">结论：验证自定义服务用 GATT；验证广播/连接时序用空口；没有嗅探器时，Android HCI snoop 是最低成本的“准空口”替代。</text>
+</svg>

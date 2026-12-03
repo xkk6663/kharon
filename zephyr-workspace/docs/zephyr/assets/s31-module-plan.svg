@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 620" width="1180" height="620" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1180" height="620" fill="#fbfcfe"/>
+  <text x="24" y="32" font-size="15" font-weight="600" fill="#0f172a">方案 ③：把 S31 的 SoC 也做成"外挂 module"，与 main 共存</text>
+  <text x="24" y="54" font-size="12" fill="#64748b">思路同一件事：树里没有的硬件定义，不往 zephyr/ 里塞，放到 kharon-boards/，靠 module.yml 声明搜索根</text>
+
+  <!-- 左：main 树 -->
+  <rect x="24" y="80" width="384" height="214" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <text x="40" y="104" font-size="12" font-weight="600" fill="#1d4ed8">zephyr/（上游树，停在 main）</text>
+  <text x="40" y="130" font-size="10" fill="#475569">soc/espressif/</text>
+  <text x="40" y="148" font-size="10" fill="#475569">　esp32s3 ✅　esp32s2 ✅　esp32c3 ✅ …</text>
+  <text x="40" y="166" font-size="10" fill="#b91c1c">　esp32s31 ❌ 不存在（只在 pr-s31）</text>
+  <text x="40" y="192" font-size="10" fill="#475569">boards/espressif/</text>
+  <text x="40" y="210" font-size="10" fill="#475569">　esp32s3_devkitc（上游）</text>
+  <text x="40" y="236" font-size="10" fill="#475569">dts/riscv/espressif/</text>
+  <text x="40" y="254" font-size="10" fill="#b91c1c">　esp32s31/ ❌ 也不存在</text>
+  <text x="40" y="280" font-size="9" fill="#94a3b8">这棵树由 west 管理：切分支 = 整树换版本，不能只拿一个芯片</text>
+
+  <path d="M408 186 L442 186" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 右：module -->
+  <rect x="442" y="80" width="714" height="214" rx="9" fill="#ecfdf5" stroke="#059669"/>
+  <text x="458" y="104" font-size="12" font-weight="600" fill="#047857">kharon-boards/（我们的 module，不进 west.yml）</text>
+  <text x="458" y="130" font-size="10" fill="#475569">zephyr/module.yml　→　settings: board_root / soc_root / dts_root</text>
+  <text x="458" y="152" font-size="10" fill="#047857">boards/espressif/{esp32s3_korvo, korvo1, esp32s31_function_coreboard}　✅ 已就位</text>
+  <text x="458" y="174" font-size="10" fill="#b45309">soc/CMakeLists.txt　　　　　　　　　　　　　　　　　　⬜ 周界（让 soc/ 被收录）</text>
+  <text x="458" y="192" font-size="10" fill="#b45309">soc/espressif/{CMakeLists, Kconfig, Kconfig.soc, soc.yml}　⬜ 系列级 4 个</text>
+  <text x="458" y="210" font-size="10" fill="#b45309">soc/espressif/common/（start.S、loader.c、poweroff.c）　　⬜ 3 个（被 ../common 引用）</text>
+  <text x="458" y="228" font-size="10" fill="#b45309">soc/espressif/esp32s31/**　　　　　　　　　　　　　　⬜ 24 个</text>
+  <text x="458" y="246" font-size="10" fill="#b45309">dts/riscv/espressif/esp32s31/*.dtsi　　　　　　　　　⬜ 3 个</text>
+  <text x="458" y="264" font-size="10" fill="#b45309">include/zephyr/dt-bindings/（clock、intmux、pinctrl）　⬜ 4 个头文件</text>
+  <text x="458" y="286" font-size="9" fill="#94a3b8">board 侧已经复制完整（16 个文件），缺的只有 SoC / DTS / bindings 这三层</text>
+
+  <!-- 机制链 -->
+  <rect x="24" y="322" width="1132" height="150" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <text x="40" y="346" font-size="12" font-weight="600" fill="#1d4ed8">Zephyr 怎么"看见"module 里的 SoC（源码事实）</text>
+  <text x="40" y="372" font-size="10" fill="#475569">① cmake/modules/hwm_v2.cmake：SOC_ROOT 末尾才追加 ZEPHYR_BASE → <tspan font-weight="600">module 的根排在前面，优先命中</tspan></text>
+  <text x="40" y="392" font-size="10" fill="#475569">② scripts/list_hardware.py：对每个 SOC_ROOT 递归扫 soc/*soc.yml，合并 family→series→socs；找不到就报 SoC 'esp32s31' is not found</text>
+  <text x="40" y="412" font-size="10" fill="#475569">③ hwm_v2.cmake：把每个 SoC 目录的 Kconfig / Kconfig.soc 生成进 Kconfig 树 → SOC_ESP32S31 / SOC_SERIES_ESP32S31 符号来自这份</text>
+  <text x="40" y="432" font-size="10" fill="#475569">④ soc/CMakeLists.txt：add_subdirectory(${SOC_SERIES_esp32s31_DIR}) → 跑 module/soc/espressif/CMakeLists.txt → 编 common + esp32s31</text>
+  <text x="40" y="456" font-size="9" fill="#94a3b8">这就是"为什么不能只复制 esp32s31/ 一个目录"：soc.yml 注册、系列级 Kconfig、../common 三件事缺一不可</text>
+
+  <!-- 边界 -->
+  <rect x="24" y="492" width="556" height="108" rx="9" fill="#ecfdf5" stroke="#059669"/>
+  <text x="40" y="516" font-size="11" font-weight="600" fill="#047857">好处（③ 相对 ①②）</text>
+  <text x="40" y="540" font-size="10" fill="#475569">· west update 只动 zephyr/ 与 modules/，不碰 kharon-boards → 芯片定义不会被冲掉</text>
+  <text x="40" y="558" font-size="10" fill="#475569">· main 不用切分支，S3 / F4 / F1 保持最新；S31 想编就编</text>
+  <text x="40" y="576" font-size="10" fill="#475569">· 以后换芯片（第四块、第五块）照这套加一层，方法可复用</text>
+
+  <rect x="600" y="492" width="556" height="108" rx="9" fill="#fffbeb" stroke="#d97706"/>
+  <text x="616" y="516" font-size="11" font-weight="600" fill="#b45309">风险（必须实测，不能想当然）</text>
+  <text x="616" y="540" font-size="10" fill="#475569">· 家族重复注册：module soc.yml 与主干都声明 espressif_esp32 → 可能要只写 series</text>
+  <text x="616" y="558" font-size="10" fill="#475569">· 符号重复：SOC_FAMILY_ESPRESSIF_ESP32 不能重复定义，module 只加 S31 的符号</text>
+  <text x="616" y="576" font-size="10" fill="#475569">· 上游 PR 更新后要手工同步：这是"自己维护一份 SoC"的代价</text>
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 560" width="1180" height="560" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1180" height="560" fill="#fbfcfe"/>
+  <text x="24" y="32" font-size="15" font-weight="600" fill="#0f172a">现状拓扑（2026-11-20）：一份源码、三处入口、一处产物</text>
+  <text x="24" y="54" font-size="12" fill="#64748b">west 工作区就在 zephyr-workspace 本身；kharon-ide 只提供工具链与 IDE，不再是工作区根</text>
+
+  <!-- 左：工具与 IDE -->
+  <rect x="24" y="82" width="286" height="196" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <text x="40" y="106" font-size="12" font-weight="600" fill="#1d4ed8">① kharon-ide（工具与 IDE）</text>
+  <text x="40" y="132" font-size="10" fill="#475569">.deps/venv/            west 1.5.0 · esptool 5.6.0</text>
+  <text x="40" y="152" font-size="10" fill="#475569">.deps/tools/           cmake 3.30.2 · ninja · ccache</text>
+  <text x="40" y="172" font-size="10" fill="#475569">scripts/ · packs/ · config/host.local.yaml</text>
+  <text x="40" y="196" font-size="10" fill="#475569">kharon.cmd             env / build / flash / debug</text>
+  <text x="40" y="222" font-size="9" fill="#94a3b8">不再提供 west/ 工作区目录；工作区已迁出</text>
+  <text x="40" y="242" font-size="9" fill="#94a3b8">env 变量已落在用户级 HKCU，全局可见</text>
+  <text x="40" y="262" font-size="9" fill="#94a3b8">.deps/venv/Scripts/*.exe 启动器需体检（见 §6）</text>
+
+  <path d="M310 180 L344 180" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 中：工作区 -->
+  <rect x="344" y="82" width="470" height="196" rx="9" fill="#ecfdf5" stroke="#059669"/>
+  <text x="360" y="106" font-size="12" font-weight="600" fill="#047857">② zephyr-workspace（唯一 west 工作区）</text>
+  <text x="360" y="132" font-size="10" fill="#475569">.west/config        manifest.path=zephyr · dir-fmt=build/_cli/{app}</text>
+  <text x="360" y="152" font-size="10" fill="#475569">zephyr/             4.5.99 · main=25851fa15 / pr-s31=34e025569</text>
+  <text x="360" y="172" font-size="10" fill="#475569">modules/            hal_espressif · cmsis · stm32 等</text>
+  <text x="360" y="192" font-size="10" fill="#475569">kharon-boards/      自研板 module（board_root=.，不在 west.yml 里）</text>
+  <text x="360" y="212" font-size="10" fill="#475569">applications/       stm32f4 · stm32f1 · esp32s3 · esp32s31 · _template</text>
+  <text x="360" y="232" font-size="10" fill="#475569">build/              &lt;族&gt;/&lt;app&gt;/&lt;变体&gt;　＋　_cli/&lt;app&gt;（命令行默认）</text>
+  <text x="360" y="258" font-size="9" fill="#94a3b8">west topdir 就是这里；在 applications/&lt;app&gt; 里跑 west 会自动向上找到它</text>
+
+  <path d="M814 180 L848 180" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 右：入口 -->
+  <rect x="848" y="82" width="308" height="196" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <text x="864" y="106" font-size="12" font-weight="600" fill="#1d4ed8">③ 三处入口（任选其一）</text>
+  <text x="864" y="132" font-size="10" fill="#475569">. .\tools\zdev.ps1 f411_dac_adc</text>
+  <text x="864" y="148" font-size="9" fill="#94a3b8">激活 venv + cd 到 app（纯 ASCII 脚本）</text>
+  <text x="864" y="170" font-size="10" fill="#475569">VS Code 终端 profile「Zephyr (kharon venv)」</text>
+  <text x="864" y="186" font-size="9" fill="#94a3b8">开终端即激活；插件自带的空 profile 不会</text>
+  <text x="864" y="208" font-size="10" fill="#475569">. .\scripts\kharon-env.ps1（kharon env --out 生成）</text>
+  <text x="864" y="224" font-size="9" fill="#94a3b8">输出已指向 zephyr-workspace/zephyr（实测）</text>
+  <text x="864" y="252" font-size="9" fill="#94a3b8">三者做的都是同一件事：让 west / cmake / ninja / SDK 可见</text>
+
+  <!-- 中下：命令 -->
+  <rect x="24" y="308" width="556" height="120" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <text x="40" y="332" font-size="12" font-weight="600" fill="#1d4ed8">④ 命令（实测可用）</text>
+  <text x="40" y="356" font-size="10" fill="#475569">west build -b &lt;board&gt; -d &lt;构建目录&gt; &lt;应用目录&gt;</text>
+  <text x="40" y="376" font-size="10" fill="#475569">west flash -d &lt;目录&gt; -r openocd --config tools/openocd/stm32f4-dap.cfg</text>
+  <text x="40" y="396" font-size="10" fill="#475569">west flash -d &lt;目录&gt; -r esp32 --esp-device COM7</text>
+  <text x="40" y="416" font-size="9" fill="#94a3b8">Kharon IDE 按钮走的是同一套 west/cmake 命令，产物同目录，可互换</text>
+
+  <path d="M580 368 L614 368" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 中下：产物 -->
+  <rect x="614" y="308" width="258" height="120" rx="9" fill="#ecfdf5" stroke="#059669"/>
+  <text x="630" y="332" font-size="12" font-weight="600" fill="#047857">⑤ 产物（唯一事实）</text>
+  <text x="630" y="356" font-size="9.5" fill="#475569">zephyr/zephyr.elf（调试）</text>
+  <text x="630" y="374" font-size="9.5" fill="#475569">zephyr/zephyr.hex · .bin（烧录）</text>
+  <text x="630" y="392" font-size="9.5" fill="#475569">zephyr/.config（Kconfig 事实）</text>
+  <text x="630" y="410" font-size="9.5" fill="#475569">zephyr/zephyr.dts（设备树事实）</text>
+
+  <path d="M872 368 L906 368" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 右：板 -->
+  <rect x="906" y="308" width="250" height="120" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <text x="922" y="332" font-size="12" font-weight="600" fill="#1d4ed8">⑥ 板（见分支实况）</text>
+  <text x="922" y="356" font-size="9.5" fill="#475569">blackpill_f411ce　　STM32F4 ✅</text>
+  <text x="922" y="374" font-size="9.5" fill="#475569">stm32f103c8t6_bluepill　F1 ⚠️ 未烧录</text>
+  <text x="922" y="392" font-size="9.5" fill="#475569">esp32s3_korvo　　　S3 ✅</text>
+  <text x="922" y="410" font-size="9.5" fill="#475569">korvo1　　　　　　S31 ❌ 见分支图</text>
+
+  <!-- 底部提示 -->
+  <rect x="24" y="452" width="1132" height="82" rx="9" fill="#fffbeb" stroke="#d97706"/>
+  <text x="40" y="476" font-size="11" font-weight="600" fill="#b45309">一句话记住</text>
+  <text x="40" y="500" font-size="10" fill="#475569">路径只有一套口径：C:\Users\xiao1\Desktop\ELAB\kharon\zephyr-workspace。旧文里的 kharon-ide\west、west\zephyr、build\samples\...</text>
+  <text x="40" y="518" font-size="10" fill="#475569">都按这里的 ②⑤ 重新折算；折算表见 18-现状校准 的「旧写法 → 现写法」。</text>
+</svg>

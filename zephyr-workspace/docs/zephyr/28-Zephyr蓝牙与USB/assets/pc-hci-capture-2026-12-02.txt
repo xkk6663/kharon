@@ -1,0 +1,23 @@
+Windows PC Bluetooth HCI capture — 2026-12-02 13:51 CST
+Adapter: MediaTek Bluetooth Adapter, USB VID_13D3 PID_3579
+Provider: Microsoft-Windows-BTH-BTHPORT {8A1F9517-3A8C-4A9E-A018-4F17A200F277}
+Method: logman ETW trace -> tracerpt XML -> pc_hci_etw_to_pcap.py -> pcap (DLT_BLUETOOTH_HCI_H4)
+Capture file: pc-hci-ble-2026-12-02.pcap
+Packets: 490 total (22 HCI Command, 420 HCI Event, 48 ACL -> 48 ATT)
+
+Key frames (Wireshark numbering):
+  frame 155  LE Extended Advertising Report (scan response)
+             BD_ADDR de:2f:a9:9a:87:bd, RSSI -43 dBm, name "nice!nano sysmon"
+  frame 187  LE Enhanced Connection Complete
+             handle 0x0202, peer de:2f:a9:9a:87:bd, interval 60 ms
+  frame 208  ATT Exchange MTU Request, Client Rx MTU 527
+  frame 219  ATT Exchange MTU Response, Server Rx MTU 247
+  frame 374  ATT Read Response
+             value = 96-byte SNAP:
+             a501000000000000ff010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009776
+
+Important boundary:
+  This is the PC adapter's own HCI link (PC as BLE central -> board).
+  It is NOT a raw over-the-air capture and cannot see the phone <-> board link.
+  Raw ADV_IND / CONNECT_IND still require a dedicated sniffer (nRF Sniffer / Ubertooth / Ellisys)
+  or Android HCI snoop for the phone side.

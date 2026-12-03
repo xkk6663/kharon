@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="420" viewBox="0 0 880 420" font-family="-apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <rect x="0" y="0" width="880" height="420" fill="#fbfcfe"/>
+
+  <text x="24" y="30" font-size="15" font-weight="600" fill="#0f172a">512 KB 的扇区几何，决定了双槽能不能落</text>
+  <text x="24" y="50" font-size="12" fill="#64748b">F411CE 的扇区不是等大的：16 K × 4 + 64 K + 128 K × 3。MCUboot 的 swap 要求每个槽至少 2 个扇区（镜像区 + trailer 区互不重叠）。</text>
+
+  <!-- 扇区条：比例 1K = 1.5 px -->
+  <g>
+    <rect x="24" y="76" width="24" height="34" fill="#e2e8f0" stroke="#cbd5e1"/>
+    <rect x="48" y="76" width="24" height="34" fill="#e2e8f0" stroke="#cbd5e1"/>
+    <rect x="72" y="76" width="24" height="34" fill="#e2e8f0" stroke="#cbd5e1"/>
+    <rect x="96" y="76" width="24" height="34" fill="#e2e8f0" stroke="#cbd5e1"/>
+    <rect x="120" y="76" width="96" height="34" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <rect x="216" y="76" width="192" height="34" fill="#fef3c7" stroke="#f59e0b"/>
+    <rect x="408" y="76" width="192" height="34" fill="#dbeafe" stroke="#2563eb"/>
+    <rect x="600" y="76" width="192" height="34" fill="#e2e8f0" stroke="#cbd5e1"/>
+
+    <text x="36" y="97" font-size="9" fill="#475569" text-anchor="middle">16K</text>
+    <text x="60" y="97" font-size="9" fill="#475569" text-anchor="middle">16K</text>
+    <text x="84" y="97" font-size="9" fill="#475569" text-anchor="middle">16K</text>
+    <text x="108" y="97" font-size="9" fill="#475569" text-anchor="middle">16K</text>
+    <text x="168" y="97" font-size="10" fill="#475569" text-anchor="middle">64 K</text>
+    <text x="312" y="97" font-size="11" font-weight="600" fill="#b45309" text-anchor="middle">128 K（slot0）</text>
+    <text x="504" y="97" font-size="11" font-weight="600" fill="#1d4ed8" text-anchor="middle">128 K（slot1）</text>
+    <text x="696" y="97" font-size="11" fill="#64748b" text-anchor="middle">128 K（scratch）</text>
+
+    <text x="24" y="126" font-size="9" fill="#94a3b8">0x00000</text>
+    <text x="120" y="126" font-size="9" fill="#94a3b8">0x0C000</text>
+    <text x="216" y="126" font-size="9" fill="#94a3b8">0x20000</text>
+    <text x="408" y="126" font-size="9" fill="#94a3b8">0x40000</text>
+    <text x="600" y="126" font-size="9" fill="#94a3b8">0x60000</text>
+    <text x="792" y="126" font-size="9" fill="#94a3b8" text-anchor="end">0x80000</text>
+  </g>
+
+  <!-- boot 覆标 -->
+  <g>
+    <rect x="24" y="140" width="120" height="20" fill="#059669" opacity="0.12" stroke="#059669"/>
+    <text x="84" y="154" font-size="10" fill="#059669" text-anchor="middle">boot 48 K</text>
+    <rect x="144" y="140" width="72" height="20" fill="#f8fafc" stroke="#e2e8f0"/>
+    <text x="180" y="154" font-size="9.5" fill="#94a3b8" text-anchor="middle">80 K 空着</text>
+  </g>
+
+  <!-- 关键错位：槽=单扇区，镜像区与 trailer 区重叠 -->
+  <g>
+    <rect x="24" y="182" width="408" height="104" rx="9" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="40" y="203" font-size="11.5" font-weight="600" fill="#0f172a">本板现状：128 KB 槽 = 1 个 128 KB 扇区</text>
+
+    <rect x="40" y="212" width="376" height="20" fill="#dbeafe" stroke="#2563eb"/>
+    <text x="228" y="226" font-size="9.5" fill="#1d4ed8" text-anchor="middle">整个 128 KB 槽就是镜像区，也是唯一的扇区</text>
+
+    <rect x="352" y="212" width="64" height="20" fill="#f59e0b" opacity="0.8" stroke="#b45309"/>
+    <text x="384" y="226" font-size="9" fill="#7c2d12" text-anchor="middle">trailer</text>
+
+    <text x="384" y="248" font-size="9" fill="#b45309" text-anchor="middle">0x5FFE0</text>
+    <text x="40" y="266" font-size="9.5" fill="#b45309">两者叠在同一条扇区里 → 擦 trailer 只能按扇区擦 → 整个槽被擦 → 刚写的镜像没了</text>
+  </g>
+
+  <g>
+    <rect x="448" y="182" width="408" height="104" rx="9" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="464" y="203" font-size="11.5" font-weight="600" fill="#0f172a">MCUboot 要的：每槽 ≥ 2 个扇区</text>
+
+    <rect x="464" y="212" width="280" height="20" fill="#dbeafe" stroke="#2563eb"/>
+    <text x="604" y="226" font-size="9.5" fill="#1d4ed8" text-anchor="middle">镜像区（不会被擦）</text>
+    <rect x="744" y="212" width="96" height="20" fill="#ecfdf5" stroke="#059669"/>
+    <text x="792" y="226" font-size="9.5" fill="#059669" text-anchor="middle">trailer 扇区</text>
+
+    <path d="M 464 246 L 840 246" stroke="#e2e8f0"/>
+    <text x="464" y="264" font-size="9.5" fill="#475569">两个区各占一个扇区，擦 trailer 不动镜像 —— 这才是能 swap 的形状</text>
+  </g>
+
+  <!-- 算账 -->
+  <g>
+    <rect x="24" y="300" width="832" height="44" rx="9" fill="#fffbeb" stroke="#f59e0b"/>
+    <text x="40" y="318" font-size="10.5" fill="#b45309">算账：双槽 128 K（各 1 扇区）→ 能放下但必然自毁；双槽 256 K（各 2 扇区）→ 2 × 256 + 48 = 560 K &gt; 512 K；再加 scratch 128 K 更不够。</text>
+    <text x="40" y="335" font-size="10.5" font-weight="600" fill="#92400e">结论：这块 512 KB / 128 KB 扇区的板子，MCUboot 的双槽 swap 算不出来，不是调参能救的。</text>
+  </g>
+
+  <text x="24" y="368" font-size="9" fill="#94a3b8">实测口径：首片（off=0）应答 rc=0 / off=64，flash 0x08040000 出现 00；同一份镜像发到最后一片后，flash 回到 FF。</text>
+  <text x="24" y="384" font-size="9" fill="#94a3b8">首片耗时 5.74 s（整槽 scramble），远大于客户端 6 s 的超时 —— 这就是所有 rc=3 假象的来源。</text>
+  <text x="24" y="400" font-size="9" fill="#94a3b8">可行出路：① 单槽 overwrite（现状，无回滚）② 换 1 MB / 均匀小扇区的 MCU ③ 双槽但接受每槽 2 扇区 = 256 KB 的容量代价（需 560 KB 起）。</text>
+</svg>

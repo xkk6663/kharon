@@ -1,0 +1,35 @@
+﻿# f411-usb.yml —— 精简平台清单：只给 STM32F411 产品线需要的模块
+#
+# 背景（2026-12-03）：应用、板级、公共层、文档都已并进根仓 kharon，
+# manifest 仓也并进根仓（topdir/kharon-manifest 是普通目录，不再是独立仓）。
+# 所以这份清单**只负责筛平台模块**，不再列任何项目仓。
+#
+# 用法（模板，未做全新工作区实测）：
+#   git clone https://github.com/xkk6663/kharon.git kharon
+#   cd kharon/zephyr-workspace
+#   west init -l kharon-manifest        # 本地 manifest，源自根仓
+#   west update
+#
+# 效果：zephyr + 被实际引用的 8 个模块，不拉 hal_espressif（约 177 MB）等无关模块。
+#       allowlist 由 2026-12-03 出货档构建的 `zephyr_modules.txt` 与 `build.ninja` 反推。
+
+manifest:
+  version: "0.13"
+
+  self:
+    path: kharon-manifest
+
+  projects:
+    - name: zephyr
+      url: https://github.com/zephyrproject-rtos/zephyr
+      revision: 25851fa15cdc2dc9c395807bce97fa81c46c10ee
+      import:
+        name-allowlist:
+          - hal_stm32
+          - cmsis_6
+          - mbedtls
+          - tf-psa-crypto
+          - tf-psa-crypto-drivers
+          - segger
+          - picolibc
+          - mcuboot

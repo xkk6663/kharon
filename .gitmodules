@@ -1,15 +1,3 @@
 [submodule "kharon-ide"]
 	path = kharon-ide
 	url = https://github.com/xkk6663/kharon-ide.git
-[submodule "zephyr-workspace/kharon-manifest"]
-	path = zephyr-workspace/kharon-manifest
-	url = https://github.com/xkk6663/kharon-manifest.git
-[submodule "zephyr-workspace/kharon-boards"]
-	path = zephyr-workspace/kharon-boards
-	url = https://github.com/xkk6663/kharon-boards.git
-[submodule "zephyr-workspace/elab-app-common"]
-	path = zephyr-workspace/elab-app-common
-	url = https://github.com/xkk6663/elab-app-common.git
-[submodule "zephyr-workspace/docs"]
-	path = zephyr-workspace/docs
-	url = https://github.com/xkk6663/kharon-docs.git

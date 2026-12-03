@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 400" width="980" height="400" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <rect x="0" y="0" width="980" height="400" fill="#fbfcfe"/>
+
+  <text x="24" y="30" font-size="15" font-weight="600" fill="#0f172a">复位后这 6 秒里到底发生了什么</text>
+  <text x="24" y="52" font-size="12" fill="#64748b">横轴是复位后的时间；窗口不是“复位即开”，它被镜像校验吃掉了一段</text>
+
+  <!-- 时间轴 -->
+  <path d="M60 300 L900 300" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="60" y="322" font-size="9" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">0 s</text>
+  <text x="330" y="322" font-size="9" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">2.5 s</text>
+  <text x="840" y="322" font-size="9" fill="#94a3b8" font-family="Consolas, 'Cascadia Code', monospace">6.0 s</text>
+
+  <!-- 阶段一：开 RX 中断 -->
+  <rect x="60" y="150" width="6" height="18" rx="2" fill="#2563eb"/>
+  <path d="M63 168 L63 208" stroke="#2563eb" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="76" y="164" font-size="9" fill="#1d4ed8">boot_console_init()：RX 中断在这里就开好了</text>
+  <text x="76" y="180" font-size="8.5" fill="#64748b">早到的字节不会丢，先进 line_bufs（8 行 × 128 B）排队</text>
+
+  <!-- 阶段二：校验 -->
+  <rect x="63" y="214" width="267" height="46" rx="6" fill="#fff7ed" stroke="#f59e0b"/>
+  <text x="196" y="234" font-size="9.5" fill="#b45309" text-anchor="middle">boot_go() 校验 slot0</text>
+  <text x="196" y="249" font-size="8.5" fill="#92400e" text-anchor="middle">74 KB / SHA256 ≈ 2.5 s（这段时间也在扣窗口）</text>
+
+  <!-- 阶段三：监听 -->
+  <rect x="330" y="214" width="510" height="46" rx="6" fill="#eff6ff" stroke="#2563eb"/>
+  <text x="585" y="234" font-size="9.5" fill="#1d4ed8" text-anchor="middle">boot_serial_read_console()：只剩约 3.5 s 在真正监听</text>
+  <text x="585" y="249" font-size="8.5" fill="#1e40af" text-anchor="middle">收到第一条合法命令 → bs_entry = true，从此一直留在 recovery</text>
+
+  <!-- 6.0 刻度 -->
+  <path d="M840 208 L840 300" stroke="#059669" stroke-width="1.6"/>
+  <text x="852" y="236" font-size="9" fill="#047857">无命令则跳转</text>
+  <text x="852" y="250" font-size="8.5" fill="#047857">chainload +0xC000</text>
+
+  <!-- 注释卡 -->
+  <rect x="60" y="86" width="420" height="52" rx="9" fill="#ffffff" stroke="#f59e0b"/>
+  <text x="76" y="106" font-size="10" font-weight="600" fill="#b45309">坑：3 s 窗口为什么一次都没通</text>
+  <text x="76" y="124" font-size="9" fill="#475569">main.c 用 timeout -= (uptime - start) 把校验算进窗口，3 s − 2.5 s ≈ 0.5 s，</text>
+
+  <rect x="500" y="86" width="456" height="52" rx="9" fill="#ffffff" stroke="#2563eb"/>
+  <text x="516" y="106" font-size="10" font-weight="600" fill="#1d4ed8">改法：窗口给 6 s</text>
+  <text x="516" y="124" font-size="9" fill="#475569">扣掉校验还剩 3.5 s 握手，实测 +0.38 s 就收到应答，upload 全程 27 s</text>
+
+  <text x="24" y="374" font-size="9" fill="#94a3b8">实测依据：MCUboot 日志 "Bootloader chainload address offset: 0xc000" 出现在 [0:0:6.0]；try_multi.py 第 1 轮（+0.38 s）收到 state 应答</text>
+</svg>

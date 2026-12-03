@@ -1,0 +1,30 @@
+BLE GATT / advertisement dump — 2026-12-02
+Device: nice!nano sysmon
+Address: DE:2F:A9:9A:87:BD
+Adapter: MediaTek Bluetooth Adapter (Windows WinRT)
+Tool: Python 3.12 + bleak
+
+[advertisement]
+addr DE:2F:A9:9A:87:BD rssi -54 name None
+service_uuids ['6e400001-b5a3-f393-e0a9-e50e24dcca9e']
+manufacturer_data {}
+tx_power None
+
+[connected]
+connected: True mtu: 247
+
+SERVICE 00001801-0000-1000-8000-00805f9b34fb Generic Attribute Profile
+  CHAR 00002a05-0000-1000-8000-00805f9b34fb ['indicate'] Service Changed
+SERVICE 00001800-0000-1000-8000-00805f9b34fb Generic Access Profile
+  CHAR 00002a00-0000-1000-8000-00805f9b34fb ['read'] Device Name
+  CHAR 00002a01-0000-1000-8000-00805f9b34fb ['read'] Appearance
+  CHAR 00002a04-0000-1000-8000-00805f9b34fb ['read'] Peripheral Preferred Connection Parameters
+SERVICE 6e400001-b5a3-f393-e0a9-e50e24dcca9e Nordic UART Service
+  CHAR 6e400003-b5a3-f393-e0a9-e50e24dcca9e ['notify'] Nordic UART TX
+  CHAR 6e400002-b5a3-f393-e0a9-e50e24dcca9e ['write-without-response'] Nordic UART RX
+  CHAR 6e400004-b5a3-f393-e0a9-e50e24dcca9e ['read'] Unknown
+  CHAR 6e400005-b5a3-f393-e0a9-e50e24dcca9e ['notify'] Unknown
+
+[SNAP read]
+96 bytes:
+a501000000000000ff010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009776
