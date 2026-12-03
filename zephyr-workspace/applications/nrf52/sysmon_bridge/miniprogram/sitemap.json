@@ -1,4 +1,0 @@
-{
-  "desc": "sysmon bridge",
-  "rules": [{ "action": "allow", "page": "*" }]
-}

@@ -1,6 +1,0 @@
-name: kharon_probe
-version: 0.1.0
-description: Single-board capability probe for nice!nano / nRF52840
-board_scope: board
-targets:
-  - promicro_nrf52840/nrf52840/uf2

@@ -43,6 +43,8 @@ Kharon 是一个面向 **Zephyr** 的实机工作区：一边做 nice!nano（nRF
 
 它**不负责**日常子仓库开发：改 IDE 进 `kharon-ide`，改板级进 `kharon-boards`，改文档进 `kharon-docs`。子仓库提交后，根仓库需要显式更新一次指针。
 
+> 这只是**过渡形态**。仓库的长期分层（平台 / 板级 / 共享 / 产品 / 工具 / 文档，以及"新项目该建在哪、怎么发布、怎么被别人接手"）见 [`ARCHITECTURE.md`](ARCHITECTURE.md)：方向是产品各自成仓、`kharon-manifest` 做唯一入口，根大仓最终退役为只读快照。
+
 ## 一眼看懂链路
 
 ```mermaid
@@ -123,7 +125,7 @@ kharon/
 | **nRF52840 / nice!nano** | `nrf52/sysmon_bridge` | 当前成品线：BLE + USB CDC + HID 键鼠，已实机跑通 |
 | **ESP32-S3** | `esp32s3/s3_wifi_portal` | 教程主线；实际板目标是 `esp32s3_korvo`，上游 `esp32s3_devkitc` 在树里但不接这块板 |
 | **ESP32-S31 / Korvo-1** | `esp32s31/korvo_shell`、`korvo_lab`、`korvo_apps` | 上游主干没有该 SoC，依赖本地 `pr-s31` 分支；作为附录 A |
-| **STM32F411** | `stm32f4/f411_breath`、`f411_hwpwm`、`f411_modbus` | 已用 DAP-Link 跑通构建 / 烧录 / 调试；OTA 主线见 19 号文 |
+| **STM32F411** | `stm32f4/f411_rtt` | **单线 USB 开发闭环**：MCUboot serial recovery（`2fe3:0004`）+ 应用 CDC console（`2fe3:0005`），一根线完成烧录 / 日志 / shell / 崩溃取证；另见 `f411_breath`、`f411_hwpwm`、`f411_modbus` |
 | **STM32F103** | `stm32f1/f103_breath` | 同厂商换系列迁移练习，已跑通 |
 | **Android / PC 仿真** | `android_monitor`、`app_sim` | App 与 PC 侧联调入口，配合 `sysmon_bridge` 使用 |
 
@@ -149,7 +151,7 @@ kharon/
 | `stm32f4/` | `f411_dac_adc/` | DAC / ADC 实验 |
 | `stm32f4/` | `f411_hwpwm/` | 硬件 PWM |
 | `stm32f4/` | `f411_modbus/` | Modbus 从站 |
-| `stm32f4/` | `f411_rtt/` | RTT 替代串口 |
+| `stm32f4/` | `f411_rtt/` | 单线 USB：MCUboot serial recovery + CDC console + `dfu` + 1200 bps touch |
 | `stm32f1/` | `f103_breath/` | F103 呼吸灯迁移练习 |
 | `android_monitor/` | Android App | BLE 近场监控 / HID 手势入口 |
 | `app_sim/` | PC 仿真 | Android 前的 MQTT / BLE / 灯光三页仿真 |
@@ -231,6 +233,7 @@ west build -p always -d build\f411_breath -b <board> applications\stm32f4\f411_b
 | nice!nano / nRF52840 | 双击复位，出现 `NICENANO` 盘，把 `build\sysmon_hid\zephyr\zephyr.uf2` 拖进去 |
 | ESP32-S3 | `west flash --esp-device COMx`，串口按实际设备替换 |
 | STM32F411 / F103 | DAP-Link + OpenOCD；cfg 与 runner 见 19 号文和 `kharon-ide` |
+| STM32F411（`f411_rtt`） | **不接探针**：`dfu` / 1200 bps touch / 台架档 8 s 窗口进 MCUboot recovery，用 `tools\ota` 的 SMP 客户端灌 `zephyr.signed.bin`；细节见 [`f411_rtt/README.md`](zephyr-workspace/applications/stm32f4/f411_rtt/README.md) |
 
 > 不要跨板照抄 `COMx`、board target 和烧录参数。教程里每条命令都标了对应板子和串口。
 
@@ -287,6 +290,29 @@ python .\host\sysmon_agent.py --dry-run --frames 10
 
 完整 UUID、打包格式和排查表见 [`sysmon_bridge/README.md`](zephyr-workspace/applications/nrf52/sysmon_bridge/README.md)。
 
+### STM32F411：一根 USB 线闭环
+
+`applications/stm32f4/f411_rtt` 是 F411 上的第二条产品线：不接探针，只插板载 USB，
+就能完成「烧录 → 日志 → shell → 崩溃取证」。
+
+| 项 | 实测值 |
+|---|---|
+| 分区 | `boot 128 KB @0x0` + `slot0 384 KB @0x20000`（单槽 overwrite；512 KB 做不出双槽 / 回滚） |
+| 身份 | boot `2fe3:0004`（"F411 MCUboot CDC"）/ app `2fe3:0005`（"F411 app console"），厂商串 `kharon` |
+| 当前版本 | `1.3.2`（`VERSION` 是唯一来源；镜像头、`list`、横幅、`app version` 四处同源） |
+| 当前板上 | **出货档**：boot `79,176 B`（60.41%）、signed app `119,460 B`、`RESET_ON_FATAL_ERROR=y`、无 8 s 窗口 |
+| 台架档 | `sysbuild/mcuboot_bench.conf`：`WAIT_FOR_DFU=y` + 8 s 窗口，boot `79,304 B` |
+| 灌包速度 | raw 协议、512 B/片：**119,463 B / 16.3 s ≈ 7.3 KB/s**（base64 时代 75,628 B / 27.9 s） |
+| 进 recovery | `dfu` 命令 **0.57 s**；1200 bps touch **0.6 s**；KEY(PA0)+窗口 8.69 s |
+| 启动 / 自恢复 | 出货档 boot→app **0.55 s**；`kernel panic` 后 **0.55 s** 自恢复（uptime 归零） |
+| 验收 | AC-0~AC-9 全 PASS；判据与排障见 [20 号文](https://github.com/xkk6663/kharon-docs/blob/main/zephyr/20-F411-USB单线闭环-交接与验收.md) |
+
+三条边界写在这里，免得被当成"已解决"：
+
+- **serial recovery 只能写 `slot0`**，写不了 bootloader —— 换 boot 必须接 DAP；
+- **RTT 不是一根线**：它是 SWD 读 RAM，只在 fatal 之后（CDC 已发不出字节）才用；
+- 签名默认是 MCUboot 自带的 **demo 密钥**，出货前必须换成自己的。
+
 ## 文档地图
 
 | 想做什么 | 先读 | 说明 |
@@ -296,10 +322,12 @@ python .\host\sysmon_agent.py --dry-run --frames 10
 | nRF 资源监视器 | [27 号文](https://github.com/xkk6663/kharon-docs/blob/main/zephyr/27-nice-nano-BLE系统资源监视器-可行性与技术方案.md) + [sysmon_bridge](zephyr-workspace/applications/nrf52/sysmon_bridge/README.md) | 产品方案 + 当前落地固件 |
 | 无线 DAP 协议栈 | [26 号文](https://github.com/xkk6663/kharon-docs/blob/main/zephyr/26-nRF52840无线DAP-协议栈源码读解.md) | 37 个源文件、帧层 / 射频状态机 / 虚拟盘读解 |
 | OTA / 双槽 / 回滚 | [19 号文](https://github.com/xkk6663/kharon-docs/blob/main/zephyr/19-F411-OTA主线-RTT到双槽边界.md) + [22 号文](https://github.com/xkk6663/kharon-docs/blob/main/zephyr/22-公网OTA全量验收-2026-11-26.md) | F411 单槽 OTA 主线，以及 S3 公网全量验收 |
+| **一根 USB 线开发 F411** | [20 号文](https://github.com/xkk6663/kharon-docs/blob/main/zephyr/20-F411-USB单线闭环-交接与验收.md) → [`f411_rtt/README.md`](zephyr-workspace/applications/stm32f4/f411_rtt/README.md) | MCUboot serial recovery 走板载 CDC、应用 console、`dfu` / 1200 bps touch、崩溃现场；含 AC-0~AC-9 与 P1~P17 |
 | 跨芯片迁移 | [15 组](https://github.com/xkk6663/kharon-docs/blob/main/zephyr/15-Zephyr跨芯片/README.md) | S31→S3、ESP32→F411、F411→F103 三次换芯片 |
 | 命令速查 | [zephyr-cli-guide](https://github.com/xkk6663/kharon-docs/blob/main/zephyr/zephyr-cli-guide.md) | 终端进环境、west 命令、build/flash/debug、四族对照 |
 | IDE / 驾驶舱 | [Kharon IDE 全览](https://github.com/xkk6663/kharon-ide/blob/main/docs/tutorials/00-项目全览与架构解读.md) | 构建、烧录、串口、调试和驾驶舱操作 |
 | 工作区说明 | [`zephyr-workspace/README.md`](zephyr-workspace/README.md) | west topdir、目录职责、构建入口、归档规则 |
+| **仓库分层 / 新项目放哪** | [`ARCHITECTURE.md`](ARCHITECTURE.md) | 六层模型、依赖方向、仓粒度三条判据、manifest 锁版本、新项目 6 步、反模式与迁移路径 |
 
 ### 28 组：Zephyr 蓝牙与 USB
 
@@ -462,6 +490,9 @@ monitor_config.json  sysmon_mqtt_pc.json  sysmon_mqtt_vps.json
 | Wireshark 实时抓包受限 | Npcap / USBPcap 限制；离线 pcap、Windows ETW 可用 |
 | HID 无配对 / 无 HMAC | 只适合可信近场；产品化前需要补安全边界 |
 | 长稳 / 电池 / 合盖未测 | 物理拔插 10 次、双指滚动真机、长时间 soak 还没做 |
+| F411 无双槽 / 无回滚 | 512 KB 装不下双槽（swap 每槽需 ≥2 个擦除扇区），升级是单槽 overwrite |
+| F411 bootloader 不能用一根线换 | serial recovery 只写 `slot0`；换 boot 必须接 DAP |
+| F411 签名是 demo 键 | `root-ec-p256.pem` 随 MCUboot 模块分发，出货前必须换 |
 | 根仓库是 private | clone 需要账号权限；子仓库是否公开以各自设置为准 |
 
 ### 下一步优先级
@@ -491,5 +522,5 @@ monitor_config.json  sysmon_mqtt_pc.json  sysmon_mqtt_vps.json
 ---
 
 <div align="center">
-<sub>最后更新：2026-12-02 · 版本事实以 18 号文《现状校准》为准</sub>
+<sub>最后更新：2026-12-03 · 版本事实以 18 号文《现状校准》为准；F411 单线闭环以 20 号文为准</sub>
 </div>

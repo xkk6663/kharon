@@ -21,7 +21,7 @@ Kharon 的 freestanding Zephyr 应用按芯片族分层。每个应用自带 `CM
 | `stm32f4/` | `f411_dac_adc/` | DAC / ADC 实验 |
 | `stm32f4/` | `f411_hwpwm/` | 硬件 PWM |
 | `stm32f4/` | `f411_modbus/` | Modbus 从站 |
-| `stm32f4/` | `f411_rtt/` | RTT 替代串口 |
+| `stm32f4/` | [`f411_rtt/`](stm32f4/f411_rtt/README.md) | 单线 USB：MCUboot serial recovery + CDC console + `dfu` + 1200 bps touch |
 | `stm32f1/` | `f103_breath/` | F103 呼吸灯迁移练习 |
 | `android_monitor/` | Android App | BLE 近场监控 / HID 手势入口 |
 | `app_sim/` | PC 仿真 | Android 前的 MQTT / BLE / 灯光三页仿真 |
