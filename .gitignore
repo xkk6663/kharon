@@ -1,4 +1,4 @@
-﻿# 本机状态与临时产物
+# 本机状态与临时产物
 /.work/
 /.vscode/
 /.idea/
@@ -34,16 +34,3 @@ Thumbs.db
 
 # 历史归档：保留在本机，但不进快照
 /zephyr-workspace/_archive/
-
-# ── 产品层拆仓（P1，本地）────────────────────────────────────────
-# 这两个目录已是独立 git 仓，由 kharon-manifest 的 west.yml 管理；
-# 根仓不再跟踪，避免"嵌套仓 + 文件删除"的混乱状态。P3 根仓退役后本节可删。
-/zephyr-workspace/applications/stm32f4/f411_rtt/
-/zephyr-workspace/applications/nrf52/
-
-# P2 已拆为独立项目仓（本地）
-/zephyr-workspace/applications/esp32s3/s3_wifi_portal/
-/zephyr-workspace/applications/esp32s3/kharon_lcd/
-/zephyr-workspace/applications/esp32s31/korvo_apps/
-/zephyr-workspace/applications/stm32g4/ct117e_board_test/
-/zephyr-workspace/applications/android_monitor/
