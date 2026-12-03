@@ -43,7 +43,7 @@ Kharon 是一个面向 **Zephyr** 的实机工作区：一边做 nice!nano（nRF
 
 它**不负责**日常子仓库开发：改 IDE 进 `kharon-ide`，改板级进 `kharon-boards`，改文档进 `kharon-docs`。子仓库提交后，根仓库需要显式更新一次指针。
 
-> 这只是**过渡形态**。仓库的长期分层（平台 / 板级 / 共享 / 产品 / 工具 / 文档，以及"新项目该建在哪、怎么发布、怎么被别人接手"）见 [`ARCHITECTURE.md`](ARCHITECTURE.md)：方向是产品各自成仓、`kharon-manifest` 做唯一入口，根大仓最终退役为只读快照。
+> 这只是**过渡形态**。仓库的长期分层（平台 / 板级 / 共享 / 项目 / 工具 / 文档）与“一个完整项目一个仓、打开仓库第一屏就看得懂”的门面标准，见 [`ARCHITECTURE.md`](ARCHITECTURE.md)：方向是项目各自成仓、`kharon-manifest` 做唯一入口，根大仓最终退役为只读快照。
 
 ## 一眼看懂链路
 
