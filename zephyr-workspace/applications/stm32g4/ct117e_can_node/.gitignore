@@ -1,0 +1,11 @@
+﻿build/
+build-*/
+dist/
+.work/
+*.pyc
+__pycache__/
+*.log
+*.tmp
+*.elf
+*.map
+monitor_config.json

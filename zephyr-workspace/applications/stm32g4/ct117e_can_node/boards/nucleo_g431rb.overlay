@@ -1,0 +1,156 @@
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/ {
+	chosen {
+		zephyr,console = &usart1;
+		zephyr,shell-uart = &usart1;
+		zephyr,code-partition = &code_partition;
+	};
+
+	/* Board pin map is documented in src/ct117e_pins.h; no custom
+	 * lcd0/keys/led nodes here, so no extra bindings are required.
+	 */
+
+	/* PB6/PB7 bit-banged I2C: AT24C02 @0x50, MCP4017 @0x2f
+	 * Schematic V1.2 + J19/J20: PB6 -> SCL (U2 pin 6), PB7 -> SDA (U2 pin 5).
+	 * This matches the CT117E HAL template i2c_hal.c (SCL=PB6, SDA=PB7).
+	 */
+	i2c_gpio0: i2c-gpio {
+		compatible = "gpio-i2c";
+		status = "okay";
+		/* CT117E HAL template drives SCL push-pull and only SDA open-drain;
+		 * keep the same here so a missing/weak SCL pull-up cannot hang the bus.
+		 */
+		scl-gpios = <&gpiob 6 GPIO_PULL_UP>;
+		sda-gpios = <&gpiob 7 (GPIO_OPEN_DRAIN | GPIO_PULL_UP)>;
+		clock-frequency = <100000>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		eeprom: eeprom@50 {
+			reg = <0x50>;
+		};
+
+		mcp4017: mcp4017@2f {
+			reg = <0x2f>;
+		};
+	};
+};
+
+&flash0 {
+	/delete-node/ partitions;
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		code_partition: partition@0 {
+			reg = <0x00000000 0x00020000>;
+		};
+	};
+};
+
+&usart1 {
+	pinctrl-0 = <&usart1_tx_pa9 &usart1_rx_pa10>;
+	pinctrl-names = "default";
+	current-speed = <115200>;
+	status = "okay";
+};
+
+/* USB FS device: PA11 = DM, PA12 = DP.  Note: same pins as FDCAN1. */
+zephyr_udc0: &usb {
+	status = "okay";
+	pinctrl-0 = <&usb_dm_pa11 &usb_dp_pa12>;
+	pinctrl-names = "default";
+
+	cdc_acm_uart0: cdc_acm_uart0 {
+		compatible = "zephyr,cdc-acm-uart";
+	};
+};
+
+&lpuart1 {
+	status = "disabled";
+};
+
+&i2c1 {
+	status = "disabled";
+};
+
+&spi1 {
+	status = "disabled";
+};
+
+&spi3 {
+	status = "disabled";
+};
+
+&timers2 {
+	status = "disabled";
+};
+
+/* nucleo_g431rb leaves the pwm2 child enabled even when timers2 is disabled.
+ * Its pinctrl claims PA5 and would also touch TIM2, conflicting with our raw
+ * TIM2_CH1 capture on PA15.  Disable the child explicitly.
+ */
+&pwm2 {
+	status = "disabled";
+};
+
+&dac1 {
+	status = "disabled";
+};
+
+&leds {
+	status = "disabled";
+};
+
+&adc12_common {
+	status = "okay";
+	vref-mv = <3300>;
+	st,adc-clock-source = "SYNC";
+	st,adc-prescaler = <4>;
+};
+
+&adc1 {
+	status = "okay";
+	/* PB12=AO1/R38/ADC1_IN11, PB15=AO2/R37/ADC2_IN15 (J12/J11 set 1-2). */
+	pinctrl-0 = <&adc1_in11_pb12>;
+	pinctrl-names = "default";
+};
+
+&adc2 {
+	status = "okay";
+	/* PB15=AO2/ADC2_IN15 (J11 set 1-2). */
+	pinctrl-0 = <&adc2_in15_pb15>;
+	pinctrl-names = "default";
+};
+
+&clk_lse {
+	/* PC14/PC15 are the LD7/LD8 latch inputs on CT117E-M4.  The default
+	 * nucleo_g431rb DTS enables LSE, which takes those pins away from GPIO
+	 * and leaves LD7/LD8 stuck on.  No RTC/LSE is needed for Phase A.
+	 */
+	status = "disabled";
+};
+
+&clk_lsi {
+	status = "disabled";
+};
+
+&spi2 {
+	/* PB12/PB14/PB15 are shared with the analog pot nets and with the
+	 * 74LS573/LCD bus.  Phase A uses PB12/PB15 as ADC inputs, so SPI2 must
+	 * not probe and must not inherit nucleo_g431rb's default PB12/13/14/15
+	 * pinctrl.  Disabling the controller is the only reliable way to stop
+	 * the SPI driver from reconfiguring those pins to AF.
+	 */
+	status = "disabled";
+};
+
+&spi2 {
+	nor_flash: nor-flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <1000000>;
+	};
+};

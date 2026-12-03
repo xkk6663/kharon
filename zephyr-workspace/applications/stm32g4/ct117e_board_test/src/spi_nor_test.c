@@ -6,11 +6,16 @@
 
 #define NOR_NODE DT_NODELABEL(nor_flash)
 
+#if DT_NODE_EXISTS(NOR_NODE) && DT_NODE_HAS_STATUS(DT_BUS(NOR_NODE), okay)
 static const struct spi_dt_spec nor = SPI_DT_SPEC_GET(NOR_NODE,
 	SPI_OP_MODE_MASTER | SPI_WORD_SET(8) | SPI_TRANSFER_MSB);
+#endif
 
 int spi_nor_test(uint32_t *jedec_id)
 {
+	*jedec_id = 0U;
+
+#if DT_NODE_EXISTS(NOR_NODE) && DT_NODE_HAS_STATUS(DT_BUS(NOR_NODE), okay)
 	uint8_t tx_data[4] = {0x9F, 0x00, 0x00, 0x00};
 	uint8_t rx_data[4] = {0};
 
@@ -18,10 +23,6 @@ int spi_nor_test(uint32_t *jedec_id)
 	struct spi_buf rx_buf = {.buf = rx_data, .len = sizeof(rx_data)};
 	struct spi_buf_set tx_set = {.buffers = &tx_buf, .count = 1};
 	struct spi_buf_set rx_set = {.buffers = &rx_buf, .count = 1};
-
-	if (*jedec_id != 0U) {
-		*jedec_id = 0U;
-	}
 
 	if (!spi_is_ready_dt(&nor)) {
 		printk("[spi] NOR flash bus not ready\n");
@@ -48,4 +49,12 @@ int spi_nor_test(uint32_t *jedec_id)
 	}
 
 	return 0;
+#else
+	/* SPI2 is disabled on CT117E Phase A: PB12/PB15 are ADC inputs.
+	 * Do not compile any SPI device reference, so the driver cannot claim
+	 * the pins or pull in the nucleo_g431rb default pinctrl.
+	 */
+	printk("[spi] NOR disabled (SPI2 off, PB12/PB15 used by ADC)\n");
+	return -ENODEV;
+#endif
 }

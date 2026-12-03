@@ -37,7 +37,7 @@ Kharon 是一个面向 **Zephyr** 的实机工作区：一边做 nice!nano（nRF
 
 | 仓 | 内容 |
 |---|---|
-| **`kharon`**（本仓，固件仓） | `zephyr-workspace/applications/`（23 个应用目录）、`kharon-boards`（板级 DTS/defconfig）、`elab-app-common`（共享层 OTA/存储/呼吸灯）、`docs/`（教程与验收证据）、`kharon-manifest`（west 清单）、根 README 与 `ARCHITECTURE.md` |
+| **`kharon`**（本仓，固件仓） | `zephyr-workspace/applications/`（24 个应用目录）、`kharon-boards`（板级 DTS/defconfig）、`elab-app-common`（共享层 OTA/存储/呼吸灯）、`docs/`（教程与验收证据）、`kharon-manifest`（west 清单）、根 README 与 `ARCHITECTURE.md` |
 | **`kharon-ide`**（子模块，工具仓） | CLI、驾驶舱、烧录 runner、`.deps`（venv / ccache / 工具链缓存） |
 
 为什么这样切：改一行 DTS、抽一个共享能力、补一篇文档，绝大多数时候和应用代码是同一次改动——分开成 6 个仓就要各自提交 + 回根仓再提交一次指针，单人开发时这笔税没有任何收益。IDE 留着独立是因为它带 Python venv 和前端产物、发布节奏与固件无关、坏了也不影响编译。
@@ -57,7 +57,8 @@ Kharon 是一个面向 **Zephyr** 的实机工作区：一边做 nice!nano（nRF
 | `esp32s3/kharon_lcd` | 0.1.0 | ESP32-S3 整机：LCD / LED / OTA / MQTT / portal |
 | `esp32s31/korvo_apps` | 0.1.0 | ESP32-S31-Korvo-1 整机应用 |
 | `android_monitor` | 0.1.0 | Android 端 sysmon 看板（真实配置只留 example） |
-| `stm32g4/ct117e_board_test` | 0.1.0 | CT117E-M4 板级测试（CAN / LCD / 按键） |
+| `stm32g4/ct117e_board_test` | 0.1.0 | CT117E-M4 板载基础驱动（LCD / 按键 / LED / ADC / 频率捕获 / I2C / SPI NOR / USB CDC） |
+| `stm32g4/ct117e_can_node` | 0.1.0 | 从板测工程复制的 CAN 应用基座；基础驱动保留，CAN 尚未启用 |
 
 其余实验/脚手架目录同在此树下，见 `applications/README.md`。每个目录的 `README.md` 首屏写"这块板替你做了什么、现在到哪一步"。
 

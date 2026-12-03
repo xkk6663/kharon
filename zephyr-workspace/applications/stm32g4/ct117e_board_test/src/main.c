@@ -6,6 +6,7 @@
 #include "keys.h"
 #include "leds.h"
 #include "adc_scan.h"
+#include "freq_capture.h"
 #include "i2c_test.h"
 #include "spi_nor_test.h"
 #include "usb_cdc_test.h"
@@ -37,10 +38,12 @@ static uint8_t eeprom_data[4];
 static uint8_t key_seen;
 static uint8_t page;
 static bool mcp_ok;
+static bool freq_ok;
 static char line_buf[24];
 volatile uint32_t g_loop_count;
-volatile int32_t g_adc_mv[3];
-static uint8_t mcp_wiper = 63;
+volatile int32_t g_adc_mv[2];
+volatile uint32_t g_freq39_hz;
+volatile uint32_t g_freq40_hz;
 
 /* Only touch the panel when the line text or colour actually changes.  A full
  * redraw every loop is what made the display look like it was scanning from
@@ -97,63 +100,63 @@ static void lcd_line(uint8_t line, const char *text, uint16_t color)
 
 static void format_adc(char *out, size_t out_len, uint8_t idx, int32_t mv)
 {
-	static const char *const labels[3] = { "AO1", "AO2", "AO3" };
-	char bar[9];
+	static const char *const labels[2] = { "AO1 PB12", "AO2 PB15" };
+	char bar[5];
 	uint8_t bars = 0;
 
 	if (mv < 0) {
-		snprintf(out, out_len, "%-3s ---  --------", labels[idx]);
+		snprintf(out, out_len, "%-8s ---  ----", labels[idx]);
 		return;
 	}
 
-	bars = (uint8_t)((mv * 8 + (3300 / 2)) / 3300);
-	if (bars > 8U) {
-		bars = 8U;
+	bars = (uint8_t)((mv * 4 + (3300 / 2)) / 3300);
+	if (bars > 4U) {
+		bars = 4U;
 	}
-	for (uint8_t i = 0; i < 8U; i++) {
+	for (uint8_t i = 0; i < 4U; i++) {
 		bar[i] = (i < bars) ? '#' : '-';
 	}
-	bar[8] = '\0';
+	bar[4] = '\0';
 
-	snprintf(out, out_len, "%-3s %d.%dV %s",
-		 labels[idx], (int)(mv / 1000),
-		 (int)((mv % 1000) / 100), bar);
+	/* 20 characters max: "AO1 PB12 1.650V ####" */
+	snprintf(out, out_len, "%s %d.%03dV %s",
+		 labels[idx], (int)(mv / 1000), (int)(mv % 1000), bar);
 }
 
-static void format_dig(char *out, size_t out_len, uint8_t wiper)
-{
-	char bar[9];
-	uint8_t bars = (uint8_t)(((uint32_t)wiper * 8U + 63U) / 127U);
-
-	if (bars > 8U) {
-		bars = 8U;
-	}
-	for (uint8_t i = 0; i < 8U; i++) {
-		bar[i] = (i < bars) ? '#' : '-';
-	}
-	bar[8] = '\0';
-
-	snprintf(out, out_len, "DIG %03u/127 %s", (unsigned)wiper, bar);
-}
-
-static void render_adc(const int32_t *mv)
+static void render_adc(const int32_t *mv, uint32_t f39, uint32_t f40)
 {
 	char buf[24];
 
-	lcd_line(0, "AO 3CH + DIG POT", LCD_WHITE);
+	lcd_line(0, "AO 2CH + FREQ CAP", LCD_WHITE);
 
-	for (uint8_t i = 0; i < 3U; i++) {
-		format_adc(buf, sizeof(buf), i, mv[i]);
-		lcd_line((uint8_t)(i + 1U), buf,
-			 mv[i] < 0 ? LCD_RED : LCD_CYAN);
+	format_adc(buf, sizeof(buf), 0, mv[0]);
+	lcd_line(1, buf, mv[0] < 0 ? LCD_RED : LCD_CYAN);
+
+	format_adc(buf, sizeof(buf), 1, mv[1]);
+	lcd_line(2, buf, mv[1] < 0 ? LCD_RED : LCD_CYAN);
+
+	lcd_line(3, "R39 PB4  TIM16_CH1", LCD_GREY);
+	lcd_line(4, "R40 PA15 TIM2_CH1", LCD_GREY);
+
+	if (f39 == 0U) {
+		lcd_line(5, "R39: no signal", LCD_YELLOW);
+	} else {
+		snprintf(buf, sizeof(buf), "R39: %u Hz", (unsigned)f39);
+		lcd_line(5, buf, LCD_GREEN);
 	}
 
-	format_dig(buf, sizeof(buf), mcp_wiper);
-	lcd_line(4, buf, mcp_ok ? LCD_GREEN : LCD_RED);
+	if (f40 == 0U) {
+		lcd_line(6, "R40: no signal", LCD_YELLOW);
+	} else {
+		snprintf(buf, sizeof(buf), "R40: %u Hz", (unsigned)f40);
+		lcd_line(6, buf, LCD_GREEN);
+	}
 
-	lcd_line(5, "AO1 PB12  AO2 PB15", LCD_GREY);
-	lcd_line(6, "AO3 PB14  J11/12/15", LCD_GREY);
-	lcd_line(7, "J11/12/15 1-2 = AO", LCD_GREY);
+	if (mv[0] < 100 && mv[1] < 100) {
+		lcd_line(7, "CHECK J11/J12 = 1-2", LCD_RED);
+	} else {
+		lcd_line(7, "J11/J12 1-2 = AO", LCD_GREY);
+	}
 }
 
 static void render_summary(void)
@@ -221,15 +224,16 @@ static void render_info(void)
 	lcd_line(4, "LOG USART1 115200", LCD_GREY);
 	lcd_line(5, "B1/PREV   B2/NEXT", LCD_CYAN);
 	lcd_line(6, "B3/RESCAN B4/LED", LCD_CYAN);
-	lcd_line(7, "CAN: PA11/PA12", LCD_YELLOW);
+	lcd_line(7, "USB CDC PA11/PA12", LCD_YELLOW);
 }
 
-static void render_page(uint8_t page_no, uint8_t keys, const int32_t *mv)
+static void render_page(uint8_t page_no, uint8_t keys, const int32_t *mv,
+			uint32_t f39, uint32_t f40)
 {
 	switch (page_no) {
 	case 0: render_summary(); break;
 	case 1: render_lcd_key_led(keys); break;
-	case 2: render_adc(mv); break;
+	case 2: render_adc(mv, f39, f40); break;
 	case 3: render_i2c_spi(); break;
 	default: render_info(); break;
 	}
@@ -252,9 +256,12 @@ static void run_static_tests(void)
 		snprintf(items[0].detail, sizeof(items[0].detail), "%04X", id);
 	}
 
-	if (adc_scan_init() == 0) {
+	if (adc_scan_init() == 0 && freq_ok) {
 		items[3].status = ST_PASS;
-		snprintf(items[3].detail, sizeof(items[3].detail), "3CH+DIG");
+		snprintf(items[3].detail, sizeof(items[3].detail), "2CH+FREQ");
+	} else {
+		items[3].status = ST_FAIL;
+		snprintf(items[3].detail, sizeof(items[3].detail), "2CH");
 	}
 
 	if (eeprom_board_test(eeprom_data, sizeof(eeprom_data)) == 0) {
@@ -274,12 +281,16 @@ static void run_static_tests(void)
 		 */
 		items[5].status = ST_SKIP;
 		snprintf(items[5].detail, sizeof(items[5].detail), "FF");
+	} else if (jedec == 0U) {
+		/* SPI2 is deliberately disabled while PB12/PB15 are ADC inputs. */
+		items[5].status = ST_SKIP;
+		snprintf(items[5].detail, sizeof(items[5].detail), "OFF");
 	}
 }
 
 int main(void)
 {
-	int32_t mv[3] = {0};
+	int32_t mv[2] = {0};
 	uint8_t prev_keys = 0;
 	int usb_ok;
 
@@ -295,6 +306,7 @@ int main(void)
 
 	keys_init();
 	leds_init();
+	freq_ok = (freq_capture_init() == 0);
 	leds_set(0xAA);
 	k_msleep(150);
 	leds_set(0x55);
@@ -314,7 +326,7 @@ int main(void)
 	       status_text(items[4].status), status_text(items[5].status),
 	       status_text(items[6].status));
 
-	for (uint8_t i = 0; i < 3; i++) {
+	for (uint8_t i = 0; i < 2; i++) {
 		if (adc_scan_read_mv(i, &mv[i]) < 0) {
 			mv[i] = -1;
 		}
@@ -354,22 +366,33 @@ int main(void)
 
 		prev_keys = keys;
 
-		for (uint8_t i = 0; i < 3; i++) {
+		for (uint8_t i = 0; i < 2; i++) {
 			if (adc_scan_read_mv(i, &mv[i]) < 0) {
 				mv[i] = -1;
 			}
 			g_adc_mv[i] = mv[i];
 		}
 
+		uint32_t f39 = freq_capture_r39_hz();
+		uint32_t f40 = freq_capture_r40_hz();
+		g_freq39_hz = f39;
+		g_freq40_hz = f40;
+
 		leds_set(keys);
 		usb_cdc_task();
 
-		render_page(page, keys, mv);
+		render_page(page, keys, mv, f39, f40);
 
-		printk("[tele] t=%u page=%u keys=%u seen=%u AO1=%d AO2=%d AO3=%d DIG=%u\n",
+		/* PC8..PC15 are shared with LCD_D8..D15.  Re-latch all LEDs off after
+		 * the LCD frame so LCD data activity cannot leave LD7/LD8 on.
+		 */
+		leds_set(0);
+
+		printk("[tele] t=%u page=%u keys=%u seen=%u AO1=%d AO2=%d R39=%u R40=%u\n",
 		       (unsigned)k_uptime_get_32(),
 		       (unsigned)page, (unsigned)keys, (unsigned)key_seen,
-		       (int)mv[0], (int)mv[1], (int)mv[2], (unsigned)mcp_wiper);
+		       (int)mv[0], (int)mv[1],
+		       (unsigned)f39, (unsigned)f40);
 
 		k_msleep(20);
 	}

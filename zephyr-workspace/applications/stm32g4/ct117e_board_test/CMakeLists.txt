@@ -8,6 +8,7 @@ target_sources(app PRIVATE
 	src/keys.c
 	src/leds.c
 	src/adc_scan.c
+	src/freq_capture.c
 	src/i2c_test.c
 	src/spi_nor_test.c
 	src/usb_cdc_test.c

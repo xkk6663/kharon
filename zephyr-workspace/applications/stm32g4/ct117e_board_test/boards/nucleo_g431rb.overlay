@@ -57,7 +57,7 @@
 	status = "okay";
 };
 
-/* USB FS device: PA11 = DM, PA12 = DP.  Note: same pins as FDCAN1. */
+/* USB FS device: PA11 = DM, PA12 = DP. */
 zephyr_udc0: &usb {
 	status = "okay";
 	pinctrl-0 = <&usb_dm_pa11 &usb_dp_pa12>;
@@ -88,6 +88,14 @@ zephyr_udc0: &usb {
 	status = "disabled";
 };
 
+/* nucleo_g431rb leaves the pwm2 child enabled even when timers2 is disabled.
+ * Its pinctrl claims PA5 and would also touch TIM2, conflicting with our raw
+ * TIM2_CH1 capture on PA15.  Disable the child explicitly.
+ */
+&pwm2 {
+	status = "disabled";
+};
+
 &dac1 {
 	status = "disabled";
 };
@@ -105,8 +113,8 @@ zephyr_udc0: &usb {
 
 &adc1 {
 	status = "okay";
-	/* PB12=AO1/ADC1_IN11, PB14=AO3/ADC1_IN5 (J12/J15 set 1-2). */
-	pinctrl-0 = <&adc1_in11_pb12 &adc1_in5_pb14>;
+	/* PB12=AO1/R38/ADC1_IN11, PB15=AO2/R37/ADC2_IN15 (J12/J11 set 1-2). */
+	pinctrl-0 = <&adc1_in11_pb12>;
 	pinctrl-names = "default";
 };
 
@@ -130,12 +138,13 @@ zephyr_udc0: &usb {
 };
 
 &spi2 {
-	/* PB12/PB14/PB15 are shared with the three analog pot nets through
-	 * J12/J11/J15.  Phase A uses those as ADC inputs, so SPI2 keeps its
-	 * peripheral node alive (for the NOR test build) but does NOT claim
-	 * those pins: no pinctrl-0 / cs-gpios here.
+	/* PB12/PB14/PB15 are shared with the analog pot nets and with the
+	 * 74LS573/LCD bus.  Phase A uses PB12/PB15 as ADC inputs, so SPI2 must
+	 * not probe and must not inherit nucleo_g431rb's default PB12/13/14/15
+	 * pinctrl.  Disabling the controller is the only reliable way to stop
+	 * the SPI driver from reconfiguring those pins to AF.
 	 */
-	status = "okay";
+	status = "disabled";
 };
 
 &spi2 {

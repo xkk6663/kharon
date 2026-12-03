@@ -23,6 +23,8 @@ Kharon 的 freestanding Zephyr 应用按芯片族分层。每个应用自带 `CM
 | `stm32f4/` | `f411_modbus/` | Modbus 从站 |
 | `stm32f4/` | [`f411_rtt/`](stm32f4/f411_rtt/README.md) | 单线 USB：MCUboot serial recovery + CDC console + `dfu` + 1200 bps touch |
 | `stm32f1/` | `f103_breath/` | F103 呼吸灯迁移练习 |
+| `stm32g4/` | [`ct117e_board_test/`](stm32g4/ct117e_board_test/README.md) | CT117E-M4 板载基础驱动：LCD / 按键 / LED / ADC / 频率捕获 / I2C / SPI NOR / USB CDC |
+| `stm32g4/` | [`ct117e_can_node/`](stm32g4/ct117e_can_node/README.md) | 从板测工程复制的 CAN 应用基座；基础驱动保留，CAN 尚未启用 |
 | `android_monitor/` | Android App | BLE 近场监控 / HID 手势入口 |
 | `app_sim/` | PC 仿真 | Android 前的 MQTT / BLE / 灯光三页仿真 |
 | `_template/` | 模板 | 新应用骨架 |
