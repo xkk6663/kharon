@@ -45,6 +45,23 @@ Kharon 是一个面向 **Zephyr** 的实机工作区：一边做 nice!nano（nRF
 
 > 这只是**过渡形态**。仓库的长期分层（平台 / 板级 / 共享 / 项目 / 工具 / 文档）与“一个完整项目一个仓、打开仓库第一屏就看得懂”的门面标准，见 [`ARCHITECTURE.md`](ARCHITECTURE.md)：方向是项目各自成仓、`kharon-manifest` 做唯一入口，根大仓最终退役为只读快照。
 
+### 项目仓索引（已在地拆出、待推远端）
+
+每个目录现在各自是一个 git 仓（仓根 = 该应用目录），打开即是那个项目：
+
+| 项目仓（规划名） | 目录 | tag | 打开能看到什么 |
+|---|---|---|---|
+| `kharon-proj-f411-usb` | `applications/stm32f4/f411_rtt` | `v1.3.2` | MCUboot serial recovery + CDC console，一根 USB 线烧录/看日志/`dfu` 软入口，全套实测数字 |
+| `kharon-proj-sysmon-hid` | `applications/nrf52/sysmon_bridge` | `v0.1.0` | nRF52 三合一 HID（键盘/媒体/鼠标）+ BLE sysmon + 0.71″ 屏 |
+| `kharon-probe` | `applications/nrf52/kharon_probe` | `v0.1.0` | SWD 探针诊断件（不是产品） |
+| `kharon-proj-s3-portal` | `applications/esp32s3/s3_wifi_portal` | `v0.1.0` | ESP32-S3 WiFi 配网门户 |
+| `kharon-proj-s3-lcd` | `applications/esp32s3/kharon_lcd` | `v0.1.0` | ESP32-S3 整机：LCD / LED / OTA / MQTT / portal |
+| `kharon-proj-korvo-apps` | `applications/esp32s31/korvo_apps` | `v0.1.0` | ESP32-S31-Korvo-1 整机应用 |
+| `kharon-proj-android-monitor` | `applications/android_monitor` | `v0.1.0` | Android 端 sysmon 看板（真实配置只留 example） |
+| `kharon-proj-ct117e-can` | `applications/stm32g4/ct117e_board_test` | `v0.1.0` | CT117E-M4 板级测试（CAN / LCD / 按键） |
+
+入口仓 `kharon-manifest` 的 `west.yml` 已写好这 8 条 project，但**保持注释态**——远端未建时启用会让 `west update` 整体中断。剩下 13 个实验目录会并进 `kharon-labs`（待做）。
+
 ## 一眼看懂链路
 
 ```mermaid
