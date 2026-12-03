@@ -200,7 +200,7 @@ $env:EXTRA_ZEPHYR_MODULES  = "$ws\kharon-boards;$ws\elab-app-common"
 ### 前置条件
 
 - **Windows 11 + PowerShell 7**：当前实机基线；Linux / macOS 没有作为主路径验收。
-- **Git**：根仓库是 private，clone 需要 `xkk6663` 账号权限，未登录会看到 404。
+- **Git**：根仓库已公开，可直接 clone；`kharon-ide` 也是公开仓。
 - **Python 3.10+**：PC agent、pcap 转换脚本和部分构建辅助使用。
 - **Zephyr SDK 1.0.1**：按目标板安装 `arm-zephyr-eabi`、`xtensa-espressif_esp32s3_zephyr-elf`、`riscv64-zephyr-elf`；版本事实以 [`18-现状校准`](https://github.com/xkk6663/kharon-docs/blob/main/zephyr/18-现状校准-2026-11-20.md) 为准。
 - **探针 / 数据线**：STM32 用 DAP-Link；nice!nano 用能传数据的 USB 线，很多 C 线只有电源。
@@ -527,7 +527,7 @@ monitor_config.json  sysmon_mqtt_pc.json  sysmon_mqtt_vps.json
 | F411 无双槽 / 无回滚 | 512 KB 装不下双槽（swap 每槽需 ≥2 个擦除扇区），升级是单槽 overwrite |
 | F411 bootloader 不能用一根线换 | serial recovery 只写 `slot0`；换 boot 必须接 DAP |
 | F411 签名是 demo 键 | `root-ec-p256.pem` 随 MCUboot 模块分发，出货前必须换 |
-| 根仓库是 private | clone 需要账号权限；子仓库是否公开以各自设置为准 |
+| 根仓库已公开 | 可直接 clone；敏感配置仍不入库，旧历史中的凭据按已泄露处理 |
 
 ### 下一步优先级
 
@@ -546,7 +546,7 @@ monitor_config.json  sysmon_mqtt_pc.json  sysmon_mqtt_vps.json
 
 ## 相关入口
 
-- [Kharon 根仓库](https://github.com/xkk6663/kharon)（private）
+- [Kharon 根仓库](https://github.com/xkk6663/kharon)（public）
 - [Zephyr 教程总目录](https://github.com/xkk6663/kharon-docs/blob/main/zephyr/README.md)
 - [28 组：Zephyr 蓝牙与 USB](https://github.com/xkk6663/kharon-docs/blob/main/zephyr/28-Zephyr蓝牙与USB/README.md)
 - [Kharon IDE](https://github.com/xkk6663/kharon-ide)

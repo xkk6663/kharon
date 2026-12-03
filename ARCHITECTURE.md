@@ -335,7 +335,7 @@ RAM   < 131,008 B（含 64 B retained）
 | 板级 / 共享 | `kharon-boards` / `elab-app-common`（目录名保留，已在固件仓内） | 不单独建仓 |
 | 发布 | 固件仓整体 tag `vX.Y.Z`；IDE 自己一套 tag | `VERSION` 是应用级版本，不必与整体 tag 号相同 |
 
-权限：全部 private；接手人加 collaborator；CI 用 deploy key；**不要**把 PAT 写进 `west.yml`
+权限：根仓与 IDE 已公开；新增仓默认 private，接手人加 collaborator；CI 用 deploy key；**不要**把 PAT 写进 `west.yml`
 （用 `west update` 的 git credential 或 SSH url）。
 
 ---
